@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 ◉
               </span>
               <span className="text-lg font-bold tracking-tight">
-                Derma<span className="text-teal-600">Lens</span>
+                Derm<span className="text-teal-600">Trace</span>
               </span>
             </Link>
             <nav className="flex flex-wrap items-center gap-1 text-sm font-medium" aria-label="Main navigation">

@@ -124,7 +124,7 @@ describe("measured rebuild results", () => {
   it("lists five models with the hybrid best", () => {
     expect(MODEL_RESULTS).toHaveLength(5);
     expect(BEST_MODEL.name).toContain("Hybrid");
-    expect(BEST_MODEL.testAccuracy).toBeCloseTo(0.8593, 4);
+    expect(BEST_MODEL.testAccuracy).toBeCloseTo(0.8493, 4);
     expect(MODEL_RESULTS[1].name).toBe("ResNet-50");
     expect(MODEL_RESULTS[1].testAccuracy).toBeCloseTo(0.8463, 4);
   });
@@ -143,12 +143,12 @@ describe("measured rebuild results", () => {
     expect(improvementOverBaseline()).toBe(19);
   });
 
-  it("hybrid history is 6 real epochs, best val 85.61% at epoch 5", () => {
+  it("hybrid history is 6 real epochs, best val 83.62% at epoch 3", () => {
     expect(HYBRID_HISTORY).toHaveLength(6);
     expect(HYBRID_HISTORY.map((e) => e.epoch)).toEqual([1, 2, 3, 4, 5, 6]);
     const best = HYBRID_HISTORY.reduce((a, b) => (b.valAccuracy > a.valAccuracy ? b : a));
-    expect(best.epoch).toBe(5);
-    expect(best.valAccuracy).toBeCloseTo(0.8561, 4);
+    expect(best.epoch).toBe(3);
+    expect(best.valAccuracy).toBeCloseTo(0.8362, 4);
   });
 
   it("confusion matrix rows sum to 1 and counts match supports", () => {
@@ -166,7 +166,7 @@ describe("measured rebuild results", () => {
   });
 
   it("macro F1 is the mean of per-class F1", () => {
-    expect(macroF1(PER_CLASS_METRICS)).toBeCloseTo(0.8077, 4);
+    expect(macroF1(PER_CLASS_METRICS)).toBeCloseTo(0.8138, 4);
     expect(macroF1([])).toBe(0);
   });
 });

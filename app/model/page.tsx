@@ -54,7 +54,7 @@ export default function ModelPage() {
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-amber-900">
           The thesis reported <strong>{Math.round(THESIS_HEADLINE.valAccuracy * 100)}% validation accuracy</strong>.
           The rebuild did <strong>not</strong> reproduce that: the best measured result is{" "}
-          <strong>85.9% test accuracy</strong> for the hybrid model and 84.6% for the best
+          <strong>84.9% test accuracy</strong> for the hybrid model and 84.6% for the best
           image-only model. Likely reasons: a different framework (PyTorch instead of
           TensorFlow), a different training schedule, and the original DermNet/public-doctor
           images and symptom data, which were lost with the old computer and are not in this

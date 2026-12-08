@@ -20,7 +20,7 @@ images:
 
 | Model | Test accuracy | Best val | Macro F1 |
 | --- | --- | --- | --- |
-| **Hybrid (image + age/sex/site)** | **85.9%** | 85.6% | 0.808 |
+| **Hybrid (image + age/sex/site)** | **84.9%** | 83.6% | 0.814 |
 | ResNet-50 (best image-only) | 84.6% | 84.6% | 0.798 |
 | ResNet-18 | 83.2% | 83.7% | 0.786 |
 | VGG16 | 75.0% | 72.5% | 0.654 |

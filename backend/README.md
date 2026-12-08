@@ -13,7 +13,7 @@ and the hybrid image+patient-data result.
 
 | Model | Test accuracy | Best val | Macro F1 |
 | --- | --- | --- | --- |
-| Hybrid (image + age/sex/site) | **85.9%** | 85.6% | 0.808 |
+| Hybrid (image + age/sex/site) | **84.9%** | 83.6% | 0.814 |
 | ResNet-50 | 84.6% | 84.6% | 0.798 |
 | ResNet-18 | 83.2% | 83.7% | 0.786 |
 | VGG16 | 75.0% | 72.5% | 0.654 |
@@ -21,7 +21,7 @@ and the hybrid image+patient-data result.
 
 Honest note: the original MSc thesis reported 89% validation accuracy. The
 rebuild from scratch (PyTorch, HAM10000 only — the original DermNet images
-and symptom data were lost) measured 85.9% for the hybrid and 84.6% for the
+and symptom data were lost) measured 84.9% for the hybrid and 84.6% for the
 best image-only model on the held-out test set. Those are the numbers this
 API reports; 89% is not claimed as a measured result.
 
@@ -84,8 +84,8 @@ Response JSON:
   "overlay_uri": "data:image/jpeg;base64,...",    // Grad-CAM heatmap overlay (ResNet-50)
   "hybrid": { "model": "Hybrid (image + age/sex/site)",
               "label": "Melanocytic nevus", "code": "nv",
-              "confidence": 83.6, "test_accuracy": 85.9,
-              "note": "Measured test accuracy 85.9% on 1,002 images." },
+              "confidence": 79.0, "test_accuracy": 84.9,
+              "note": "Measured test accuracy 84.9% on 1,002 images." },
   "hybrid_note": null,
   "disclaimer": "Demo / research only — not a medical diagnosis."
 }

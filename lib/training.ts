@@ -8,7 +8,8 @@
  * held-out test set of 1,002 images (train 8,012 / val 1,001 / test
  * 1,002, stratified, seed 42):
  *
- *   Hybrid (image + age/sex/site)  85.9% test — the best model
+ *   Hybrid (image + age/sex/site)  84.9% test — the best model
+ *   (retrained Dec 2026 after a file fix; first run measured 85.9%)
  *   ResNet-50                      84.6% test — best image-only model
  *   ResNet-18                      83.2% test
  *   VGG16                          75.0% test
@@ -39,10 +40,10 @@ export const MODEL_RESULTS: ModelResult[] = [
   {
     name: "Hybrid (image + age/sex/site)",
     kind: "Hybrid",
-    testAccuracy: 0.8593,
-    bestValAccuracy: 0.8561,
-    macroF1: 0.8077,
-    trainMinutes: 38.9,
+    testAccuracy: 0.8493,
+    bestValAccuracy: 0.8362,
+    macroF1: 0.8138,
+    trainMinutes: 39.4,
     detail: "Frozen ResNet-18 backbone + metadata MLP (age, sex, lesion site), 6 epochs",
   },
   {
@@ -105,15 +106,17 @@ export interface EpochPoint {
 /**
  * Per-epoch history of the finished hybrid run (frozen backbone,
  * 6 epochs, from phase2/outputs/hybrid_history.jsonl). Real
- * measurements — validation accuracy peaked at epoch 5 (85.6%).
+ * measurements — validation accuracy peaked at epoch 3 (83.6%).
+ * This is the retrained run (Dec 2026); the first run peaked at
+ * 85.6% and measured 85.9% test — runs vary a little.
  */
 export const HYBRID_HISTORY: EpochPoint[] = [
-  { epoch: 1, trainAccuracy: 0.905, valAccuracy: 0.8392, trainLoss: 0.3091 },
-  { epoch: 2, trainAccuracy: 0.9226, valAccuracy: 0.7512, trainLoss: 0.2066 },
-  { epoch: 3, trainAccuracy: 0.9259, valAccuracy: 0.8312, trainLoss: 0.1972 },
-  { epoch: 4, trainAccuracy: 0.9324, valAccuracy: 0.8362, trainLoss: 0.1833 },
-  { epoch: 5, trainAccuracy: 0.9302, valAccuracy: 0.8561, trainLoss: 0.1868 },
-  { epoch: 6, trainAccuracy: 0.9331, valAccuracy: 0.8322, trainLoss: 0.1738 },
+  { epoch: 1, trainAccuracy: 0.8973, valAccuracy: 0.8162, trainLoss: 0.3191 },
+  { epoch: 2, trainAccuracy: 0.9231, valAccuracy: 0.8352, trainLoss: 0.2181 },
+  { epoch: 3, trainAccuracy: 0.9249, valAccuracy: 0.8362, trainLoss: 0.2103 },
+  { epoch: 4, trainAccuracy: 0.9331, valAccuracy: 0.8182, trainLoss: 0.1833 },
+  { epoch: 5, trainAccuracy: 0.9357, valAccuracy: 0.8342, trainLoss: 0.1758 },
+  { epoch: 6, trainAccuracy: 0.9302, valAccuracy: 0.8342, trainLoss: 0.1865 },
 ];
 
 export interface ClassMetric {
@@ -131,13 +134,13 @@ export interface ClassMetric {
  * of test images of that class.
  */
 export const PER_CLASS_METRICS: ClassMetric[] = [
-  { code: "nv", name: "Melanocytic nevus", precision: 0.9556, recall: 0.8972, f1: 0.9254, support: 671 },
-  { code: "mel", name: "Melanoma", precision: 0.5634, recall: 0.7143, f1: 0.6299, support: 112 },
-  { code: "bkl", name: "Benign keratosis", precision: 0.7672, recall: 0.8091, f1: 0.7876, support: 110 },
-  { code: "bcc", name: "Basal cell carcinoma", precision: 0.8654, recall: 0.8654, f1: 0.8654, support: 52 },
-  { code: "akiec", name: "Actinic keratosis", precision: 0.6176, recall: 0.6562, f1: 0.6364, support: 32 },
-  { code: "vasc", name: "Vascular lesion", precision: 1.0, recall: 0.9286, f1: 0.963, support: 14 },
-  { code: "df", name: "Dermatofibroma", precision: 0.7333, recall: 1.0, f1: 0.8462, support: 11 },
+  { code: "nv", name: "Melanocytic nevus", precision: 0.9651, recall: 0.8659, f1: 0.9128, support: 671 },
+  { code: "mel", name: "Melanoma", precision: 0.5202, recall: 0.8036, f1: 0.6316, support: 112 },
+  { code: "bkl", name: "Benign keratosis", precision: 0.7863, recall: 0.8364, f1: 0.8106, support: 110 },
+  { code: "bcc", name: "Basal cell carcinoma", precision: 0.875, recall: 0.8077, f1: 0.84, support: 52 },
+  { code: "akiec", name: "Actinic keratosis", precision: 0.6286, recall: 0.6875, f1: 0.6567, support: 32 },
+  { code: "vasc", name: "Vascular lesion", precision: 0.9286, recall: 0.9286, f1: 0.9286, support: 14 },
+  { code: "df", name: "Dermatofibroma", precision: 0.8462, recall: 1.0, f1: 0.9167, support: 11 },
 ];
 
 /** Display order for the confusion matrix: most common class first. */
@@ -150,11 +153,11 @@ export const CLASS_ORDER = ["nv", "mel", "bkl", "bcc", "akiec", "vasc", "df"] as
  * and reordered here.
  */
 export const CONFUSION_COUNTS: number[][] = [
-  [602, 51, 13, 3, 0, 0, 2], // true nv (671)
-  [17, 80, 9, 1, 4, 1, 0], // true mel (112)
-  [7, 7, 89, 1, 6, 0, 0], // true bkl (110)
-  [2, 0, 2, 45, 3, 0, 0], // true bcc (52)
-  [2, 3, 3, 2, 21, 0, 1], // true akiec (32)
+  [581, 72, 14, 3, 0, 0, 1], // true nv (671)
+  [11, 90, 6, 0, 4, 1, 0], // true mel (112)
+  [6, 5, 92, 1, 6, 0, 0], // true bkl (110)
+  [3, 1, 3, 42, 3, 0, 0], // true bcc (52)
+  [1, 4, 2, 2, 22, 0, 1], // true akiec (32)
   [0, 1, 0, 0, 0, 13, 0], // true vasc (14)
   [0, 0, 0, 0, 0, 0, 11], // true df (11)
 ];
