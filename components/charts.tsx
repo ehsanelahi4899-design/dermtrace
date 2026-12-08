@@ -71,11 +71,17 @@ export function LineChart({
   yMax,
   yLabel,
   formatY,
+  xLabels = [1, 5, 10, 15],
+  xCaption = "epoch (1–15)",
 }: {
   series: Series[];
   yMax: number;
   yLabel: string;
   formatY: (v: number) => string;
+  /** Epoch numbers labelled on the x-axis. */
+  xLabels?: number[];
+  /** X-axis caption, e.g. "epoch (1–6)". */
+  xCaption?: string;
 }) {
   const width = 640;
   const height = 260;
@@ -116,7 +122,7 @@ export function LineChart({
             <circle key={`${s.label}-${i}`} cx={x(i)} cy={y(v)} r="3" fill={s.color} stroke="#fff" strokeWidth="1" />
           )),
         )}
-        {[1, 5, 10, 15].map((epoch) => (
+        {xLabels.map((epoch) => (
           <text key={epoch} x={x(epoch - 1)} y={height - 8} textAnchor="middle" className="fill-slate-500 text-[11px]">
             {epoch}
           </text>
@@ -125,7 +131,7 @@ export function LineChart({
       </svg>
       <figcaption className="mt-1 flex flex-wrap items-center gap-4 text-xs text-slate-600">
         <span>
-          <span className="font-semibold text-slate-800">X-axis:</span> epoch (1–15)
+          <span className="font-semibold text-slate-800">X-axis:</span> {xCaption}
         </span>
         {series.map((s) => (
           <span key={s.label} className="flex items-center gap-1.5">

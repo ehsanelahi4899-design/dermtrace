@@ -1,11 +1,5 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
 import { Disclaimer } from "@/components/Disclaimer";
-import { GradCamOverlay } from "@/components/GradCamOverlay";
-import { demoInference } from "@/lib/inference";
-import { SAMPLE_IMAGES, sampleSvgDataUrl } from "@/lib/samples";
 
 const STEPS = [
   {
@@ -26,11 +20,61 @@ const STEPS = [
   },
 ];
 
-export default function GradCamPage() {
-  const sample = SAMPLE_IMAGES[3];
-  const [showHeat, setShowHeat] = useState(true);
-  const result = demoInference(`sample:${sample.id}`);
+/**
+ * Real Grad-CAM figures from the rebuild. Each image has three panels:
+ * original photo | heatmap | overlay. The Phase 2 images are one per
+ * class (ResNet-18 backbone); the ResNet-50 ones are test-set examples
+ * the model got right and wrong.
+ */
+const REAL_EXAMPLES = [
+  {
+    src: "/gradcam/akiec_ISIC_0030191.png",
+    title: "Actinic keratosis",
+    note: "Real Grad-CAM, ResNet-18 (Phase 2) — ISIC_0030191",
+  },
+  {
+    src: "/gradcam/bcc_ISIC_0029082.png",
+    title: "Basal cell carcinoma",
+    note: "Real Grad-CAM, ResNet-18 (Phase 2) — ISIC_0029082",
+  },
+  {
+    src: "/gradcam/bkl_ISIC_0029674.png",
+    title: "Benign keratosis",
+    note: "Real Grad-CAM, ResNet-18 (Phase 2) — ISIC_0029674",
+  },
+  {
+    src: "/gradcam/resnet50_gradcam_correct_0.png",
+    title: "ResNet-50 — correct prediction",
+    note: "Real Grad-CAM from the 1,002-image test set",
+  },
+  {
+    src: "/gradcam/resnet50_gradcam_correct_1.png",
+    title: "ResNet-50 — correct prediction",
+    note: "Real Grad-CAM from the 1,002-image test set",
+  },
+  {
+    src: "/gradcam/resnet50_gradcam_wrong_2.png",
+    title: "ResNet-50 — wrong prediction",
+    note: "Real Grad-CAM — the model looked, and still got it wrong",
+  },
+  {
+    src: "/gradcam/resnet50_gradcam_wrong_3.png",
+    title: "ResNet-50 — wrong prediction",
+    note: "Real Grad-CAM — the model looked, and still got it wrong",
+  },
+  {
+    src: "/gradcam/resnet18_gradcam_correct_1.png",
+    title: "ResNet-18 — correct prediction",
+    note: "Real Grad-CAM from the 1,002-image test set",
+  },
+  {
+    src: "/gradcam/resnet18_gradcam_correct_2.png",
+    title: "ResNet-18 — correct prediction",
+    note: "Real Grad-CAM from the 1,002-image test set",
+  },
+];
 
+export default function GradCamPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-3">
@@ -45,49 +89,29 @@ export default function GradCamPage() {
         <Disclaimer />
       </header>
 
-      <section className="grid items-start gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-slate-900">Before / after</h2>
-            <div
-              role="group"
-              aria-label="Toggle heatmap"
-              className="flex overflow-hidden rounded-lg border border-slate-300 text-sm font-semibold"
-            >
-              <button
-                type="button"
-                onClick={() => setShowHeat(false)}
-                aria-pressed={!showHeat}
-                className={`px-3 py-1.5 ${!showHeat ? "bg-teal-600 text-white" : "bg-white text-slate-700"}`}
-              >
-                Original
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowHeat(true)}
-                aria-pressed={showHeat}
-                className={`px-3 py-1.5 ${showHeat ? "bg-teal-600 text-white" : "bg-white text-slate-700"}`}
-              >
-                With Grad-CAM
-              </button>
-            </div>
-          </div>
-          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
-            <GradCamOverlay
-              imageSrc={sampleSvgDataUrl(sample)}
-              result={result}
-              opacity={0.8}
-              showHeat={showHeat}
-              alt={`${sample.label} — procedural placeholder image`}
-            />
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-slate-500">
-            Procedural placeholder image with a demo heatmap (the same deterministic simulation
-            used on the Analyse page). In the thesis, the heatmap came from real gradients of the
-            trained TensorFlow model.
-          </p>
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-bold text-slate-900">Real Grad-CAM examples from the rebuild</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">
+          These heatmaps are real: computed from the gradients of the trained ResNet-18 and
+          ResNet-50 models on test-set images. Each figure has three panels — original photo,
+          heatmap, overlay. The wrong-prediction examples are shown deliberately: a heatmap is
+          not proof the answer was right.
+        </p>
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          {REAL_EXAMPLES.map((ex) => (
+            <figure key={ex.src} className="overflow-hidden rounded-xl border border-slate-200">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ex.src} alt={`${ex.title} — real Grad-CAM: original photo, heatmap and overlay`} className="w-full" />
+              <figcaption className="border-t border-slate-200 bg-slate-50 px-4 py-3">
+                <p className="text-sm font-bold text-slate-900">{ex.title}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{ex.note}</p>
+              </figcaption>
+            </figure>
+          ))}
         </div>
+      </section>
 
+      <section className="grid items-start gap-6 lg:grid-cols-2">
         <ol className="space-y-3">
           {STEPS.map((s) => (
             <li key={s.title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -96,52 +120,52 @@ export default function GradCamPage() {
             </li>
           ))}
         </ol>
-      </section>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">What a good heatmap tells you</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-600">
-            <li>
-              <strong className="text-slate-900">The model looked at the lesion.</strong> Heat
-              concentrated on the pigmented area, with its border and colour variation, is what you
-              want to see.
-            </li>
-            <li>
-              <strong className="text-slate-900">It used plausible features.</strong> For melanoma
-              the heat often sits on asymmetric borders and varied pigmentation — the same cues a
-              dermatologist checks.
-            </li>
-            <li>
-              <strong className="text-slate-900">It generalises.</strong> Similar heatmaps on
-              similar lesions suggest the model learned the disease, not a quirk of one photo.
-            </li>
-          </ul>
-        </div>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-amber-900">What it does not tell you</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-amber-900">
-            <li>
-              A heatmap is <strong>not proof the prediction is right</strong> — a model can look
-              at the right place and still be wrong.
-            </li>
-            <li>
-              Heat on the background, a ruler, ink marks or hair is a warning sign: the model may
-              have learned a shortcut in the data, not the disease.
-            </li>
-            <li>
-              Grad-CAM is coarse (it comes from the last, low-resolution feature maps), so it
-              localises the lesion — it does not outline it precisely.
-            </li>
-          </ul>
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900">What a good heatmap tells you</h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-600">
+              <li>
+                <strong className="text-slate-900">The model looked at the lesion.</strong> Heat
+                concentrated on the pigmented area, with its border and colour variation, is what you
+                want to see.
+              </li>
+              <li>
+                <strong className="text-slate-900">It used plausible features.</strong> For melanoma
+                the heat often sits on asymmetric borders and varied pigmentation — the same cues a
+                dermatologist checks.
+              </li>
+              <li>
+                <strong className="text-slate-900">It generalises.</strong> Similar heatmaps on
+                similar lesions suggest the model learned the disease, not a quirk of one photo.
+              </li>
+            </ul>
+          </div>
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-amber-900">What it does not tell you</h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-amber-900">
+              <li>
+                A heatmap is <strong>not proof the prediction is right</strong> — a model can look
+                at the right place and still be wrong (see the wrong-prediction examples above).
+              </li>
+              <li>
+                Heat on the background, a ruler, ink marks or hair is a warning sign: the model may
+                have learned a shortcut in the data, not the disease.
+              </li>
+              <li>
+                Grad-CAM is coarse (it comes from the last, low-resolution feature maps), so it
+                localises the lesion — it does not outline it precisely.
+              </li>
+            </ul>
+          </div>
         </div>
       </section>
 
       <section className="rounded-2xl border border-teal-200 bg-teal-50 p-6 shadow-sm">
         <h2 className="text-lg font-bold text-teal-900">Try it yourself</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-teal-800">
-          The Analyse page runs the same idea interactively: upload an image or pick a sample,
-          watch the pipeline, and toggle the heatmap on and off with an opacity slider.
+          The Analyse page runs the live models: upload an image and you get a real Grad-CAM
+          heatmap for that photo, computed by the trained ResNet-50 model.
         </p>
         <Link
           href="/analyse"

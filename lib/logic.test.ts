@@ -7,7 +7,19 @@ import {
   softmax,
 } from "./inference";
 import { LESION_CLASSES, TOTAL_IMAGES, SPLIT, classShare } from "./classes";
-import { TRAINING_HISTORY, PER_CLASS_METRICS, CONFUSION_MATRIX, macroF1, improvementOverBaseline } from "./training";
+import {
+  BEST_MODEL,
+  CONFUSION_COUNTS,
+  CONFUSION_MATRIX,
+  HYBRID_HISTORY,
+  MAJORITY_BASELINE,
+  MODEL_RESULTS,
+  PER_CLASS_METRICS,
+  THESIS_HEADLINE,
+  improvementOverBaseline,
+  macroF1,
+} from "./training";
+import { LESION_SITES, liveProbabilities, type LiveResult } from "./live";
 
 describe("normalizeProbabilities", () => {
   it("sums to 1", () => {
@@ -100,41 +112,90 @@ describe("dataset stats", () => {
     expect(classShare(LESION_CLASSES[0])).toBeCloseTo(66.95, 2);
   });
 
-  it("80/20 split accounts for every image", () => {
-    expect(SPLIT.trainCount + SPLIT.validationCount).toBe(TOTAL_IMAGES);
+  it("80/10/10 split accounts for every image", () => {
     expect(SPLIT.trainCount).toBe(8012);
-    expect(SPLIT.validationCount).toBe(2003);
+    expect(SPLIT.validationCount).toBe(1001);
+    expect(SPLIT.testCount).toBe(1002);
+    expect(SPLIT.trainCount + SPLIT.validationCount + SPLIT.testCount).toBe(TOTAL_IMAGES);
   });
 });
 
-describe("training data", () => {
-  it("ends at 89% validation accuracy", () => {
-    const last = TRAINING_HISTORY[TRAINING_HISTORY.length - 1];
-    expect(last.valAccuracy).toBe(0.89);
-    expect(last.epoch).toBe(15);
+describe("measured rebuild results", () => {
+  it("lists five models with the hybrid best", () => {
+    expect(MODEL_RESULTS).toHaveLength(5);
+    expect(BEST_MODEL.name).toContain("Hybrid");
+    expect(BEST_MODEL.testAccuracy).toBeCloseTo(0.8593, 4);
+    expect(MODEL_RESULTS[1].name).toBe("ResNet-50");
+    expect(MODEL_RESULTS[1].testAccuracy).toBeCloseTo(0.8463, 4);
   });
 
-  it("is 12 points above the 77% baseline", () => {
-    expect(improvementOverBaseline()).toBe(12);
-  });
-
-  it("validation accuracy never decreases by more than a point between epochs", () => {
-    for (let i = 1; i < TRAINING_HISTORY.length; i++) {
-      expect(TRAINING_HISTORY[i].valAccuracy).toBeGreaterThanOrEqual(
-        TRAINING_HISTORY[i - 1].valAccuracy - 0.01,
-      );
+  it("never claims the 89% thesis headline as a measured result", () => {
+    // 89% is kept only as the thesis claim, separate from measurements.
+    expect(THESIS_HEADLINE.valAccuracy).toBe(0.89);
+    for (const m of MODEL_RESULTS) {
+      expect(m.testAccuracy).toBeLessThan(0.89);
     }
+    expect(BEST_MODEL.testAccuracy).toBeGreaterThan(0.84);
   });
 
-  it("confusion matrix rows sum to 1", () => {
+  it("hybrid beats the majority-class baseline by about 19 points", () => {
+    expect(MAJORITY_BASELINE).toBeCloseTo(671 / 1002, 4);
+    expect(improvementOverBaseline()).toBe(19);
+  });
+
+  it("hybrid history is 6 real epochs, best val 85.61% at epoch 5", () => {
+    expect(HYBRID_HISTORY).toHaveLength(6);
+    expect(HYBRID_HISTORY.map((e) => e.epoch)).toEqual([1, 2, 3, 4, 5, 6]);
+    const best = HYBRID_HISTORY.reduce((a, b) => (b.valAccuracy > a.valAccuracy ? b : a));
+    expect(best.epoch).toBe(5);
+    expect(best.valAccuracy).toBeCloseTo(0.8561, 4);
+  });
+
+  it("confusion matrix rows sum to 1 and counts match supports", () => {
+    expect(CONFUSION_MATRIX).toHaveLength(7);
     for (const row of CONFUSION_MATRIX) {
       expect(row.reduce((s, v) => s + v, 0)).toBeCloseTo(1, 10);
     }
-    expect(CONFUSION_MATRIX).toHaveLength(7);
+    const supports = PER_CLASS_METRICS.map((m) => m.support);
+    // Rows are in display order (nv, mel, bkl, bcc, akiec, vasc, df).
+    const displaySupports = [671, 112, 110, 52, 32, 14, 11];
+    expect(supports).toEqual(displaySupports);
+    CONFUSION_COUNTS.forEach((row, i) => {
+      expect(row.reduce((s, v) => s + v, 0)).toBe(displaySupports[i]);
+    });
   });
 
   it("macro F1 is the mean of per-class F1", () => {
-    expect(macroF1(PER_CLASS_METRICS)).toBeCloseTo(0.8, 2);
+    expect(macroF1(PER_CLASS_METRICS)).toBeCloseTo(0.8077, 4);
     expect(macroF1([])).toBe(0);
+  });
+});
+
+describe("live API helpers", () => {
+  it("knows the hybrid encoder's lesion sites", () => {
+    expect(LESION_SITES).toHaveLength(15);
+    expect(LESION_SITES).toContain("abdomen");
+    expect(LESION_SITES).toContain("back");
+    expect(LESION_SITES).toContain("face");
+  });
+
+  it("converts API percents to 0–1 probabilities", () => {
+    const fake: LiveResult = {
+      main: { model: "ResNet-50", label: "Melanocytic nevus", code: "nv", confidence: 97.4 },
+      probabilities: [
+        { name: "Melanocytic nevus", code: "nv", pct: 97.4 },
+        { name: "Melanoma", code: "mel", pct: 2.6 },
+      ],
+      comparison: [],
+      original_uri: "",
+      overlay_uri: "",
+      hybrid: null,
+      hybrid_note: null,
+      disclaimer: "",
+    };
+    const out = liveProbabilities(fake);
+    expect(out[0].probability).toBeCloseTo(0.974, 3);
+    expect(out[0].code).toBe("nv");
+    expect(out[1].probability).toBeCloseTo(0.026, 3);
   });
 });

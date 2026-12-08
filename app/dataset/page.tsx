@@ -60,14 +60,18 @@ export default function DatasetPage() {
           <div className="mt-5">
             <DonutChart />
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-3 text-center">
+          <div className="mt-5 grid grid-cols-3 gap-3 text-center">
             <div className="rounded-xl bg-slate-50 px-3 py-3">
               <p className="text-xl font-extrabold text-teal-700">{SPLIT.trainCount.toLocaleString()}</p>
-              <p className="text-xs text-slate-500">Training images (80%)</p>
+              <p className="text-xs text-slate-500">Training images (80.0%)</p>
             </div>
             <div className="rounded-xl bg-slate-50 px-3 py-3">
               <p className="text-xl font-extrabold text-teal-700">{SPLIT.validationCount.toLocaleString()}</p>
-              <p className="text-xs text-slate-500">Validation images (20%)</p>
+              <p className="text-xs text-slate-500">Validation images (10.0%)</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 px-3 py-3">
+              <p className="text-xl font-extrabold text-teal-700">{SPLIT.testCount.toLocaleString()}</p>
+              <p className="text-xs text-slate-500">Test images (10.0%)</p>
             </div>
           </div>
         </div>
@@ -111,21 +115,24 @@ export default function DatasetPage() {
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-900">Train / validation split</h2>
+        <h2 className="text-lg font-bold text-slate-900">Train / validation / test split</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">
-          The dataset was split 80/20 with stratification, so each class keeps its share in both
-          parts: {SPLIT.trainCount.toLocaleString()} images trained the model and{" "}
-          {SPLIT.validationCount.toLocaleString()} held-out images measured it. The split was
-          stratified — without that, the rarest class (dermatofibroma, 115 images) could easily
-          have ended up with almost no validation examples at all.
+          The dataset was split 80/10/10 with stratification, so each class keeps its share in
+          all three parts: {SPLIT.trainCount.toLocaleString()} images trained the models,{" "}
+          {SPLIT.validationCount.toLocaleString()} validation images picked the best checkpoint,
+          and {SPLIT.testCount.toLocaleString()} held-out test images measured the final
+          accuracy. The split was stratified — without that, the rarest class (dermatofibroma,
+          115 images) could easily have ended up with almost no test examples at all.
         </p>
-        <div className="mt-4 flex h-6 overflow-hidden rounded-full" role="img" aria-label="80 percent training, 20 percent validation">
+        <div className="mt-4 flex h-6 overflow-hidden rounded-full" role="img" aria-label="80 percent training, 10 percent validation, 10 percent test">
           <div className="h-full bg-teal-600" style={{ width: "80%" }} />
-          <div className="h-full bg-sky-400" style={{ width: "20%" }} />
+          <div className="h-full bg-sky-400" style={{ width: "10%" }} />
+          <div className="h-full bg-violet-400" style={{ width: "10%" }} />
         </div>
         <div className="mt-2 flex justify-between text-xs font-medium text-slate-500">
           <span>Train — 80% · {SPLIT.trainCount.toLocaleString()} images</span>
-          <span>Validation — 20% · {SPLIT.validationCount.toLocaleString()} images</span>
+          <span>Validation — 10% · {SPLIT.validationCount.toLocaleString()} images</span>
+          <span>Test — 10% · {SPLIT.testCount.toLocaleString()} images</span>
         </div>
       </section>
     </div>

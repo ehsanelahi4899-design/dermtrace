@@ -6,6 +6,14 @@ import { GradCamOverlay } from "@/components/GradCamOverlay";
 import { ProbabilityBars } from "@/components/ProbabilityBars";
 import { SampleImageSvg } from "@/components/SampleImage";
 import { demoInference, seedFromImageData, type DemoResult } from "@/lib/inference";
+import {
+  BackendUnreachableError,
+  LESION_SITES,
+  liveProbabilities,
+  predictLive,
+  type LiveResult,
+  type PatientInfo,
+} from "@/lib/live";
 import { SAMPLE_IMAGES, sampleSvgDataUrl, type SampleImageDef } from "@/lib/samples";
 
 type Stage = "idle" | "preprocess" | "cnn" | "softmax" | "gradcam" | "done";
@@ -25,7 +33,7 @@ function sleep(ms: number): Promise<void> {
 
 type Source =
   | { kind: "sample"; sample: SampleImageDef }
-  | { kind: "upload"; dataUrl: string; name: string; seed: string };
+  | { kind: "upload"; dataUrl: string; name: string; seed: string; file: File };
 
 export default function AnalysePage() {
   const [source, setSource] = useState<Source>({ kind: "sample", sample: SAMPLE_IMAGES[0] });
@@ -38,12 +46,22 @@ export default function AnalysePage() {
   const runId = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Live-model state: the real PyTorch backend (backend/app.py).
+  const [mode, setMode] = useState<"live" | "demo">("live");
+  const [liveResult, setLiveResult] = useState<LiveResult | null>(null);
+  const [liveRunning, setLiveRunning] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [age, setAge] = useState("");
+  const [sex, setSex] = useState<"" | "female" | "male">("");
+  const [site, setSite] = useState("");
+
   const imageSrc = source.kind === "sample" ? sampleSvgDataUrl(source.sample) : source.dataUrl;
   const imageLabel =
     source.kind === "sample"
       ? `${source.sample.label} — procedural placeholder`
       : `Uploaded image: ${source.name}`;
   const running = stage !== "idle" && stage !== "done";
+  const canRunLive = source.kind === "upload";
 
   const runAnalysis = useCallback(async (seedInput: string) => {
     const id = ++runId.current;
@@ -59,12 +77,41 @@ export default function AnalysePage() {
     setStage("done");
   }, []);
 
-  // Cancel any in-flight run on unmount.
+  // Cancel any in-flight demo run on unmount.
   useEffect(() => {
     return () => {
       runId.current += 1;
     };
   }, []);
+
+  /** Send the uploaded photo to the real backend and show its answer. */
+  const runLive = useCallback(async () => {
+    if (source.kind !== "upload") return;
+    setLiveError(null);
+    setLiveResult(null);
+    setLiveRunning(true);
+    // Patient info is optional: without all three fields the API still
+    // returns the image-only results, with a note instead of a hybrid one.
+    let patient: PatientInfo | null = null;
+    const ageNum = Number(age);
+    if (age.trim() !== "" && Number.isFinite(ageNum) && ageNum > 0 && ageNum <= 120 && sex !== "" && site !== "") {
+      patient = { age: ageNum, sex, site: site as PatientInfo["site"] };
+    }
+    try {
+      const res = await predictLive(source.file, patient);
+      setLiveResult(res);
+    } catch (e) {
+      if (e instanceof BackendUnreachableError) {
+        setLiveError(e.message);
+      } else if (e instanceof Error) {
+        setLiveError(e.message);
+      } else {
+        setLiveError("The live backend returned an unexpected error.");
+      }
+    } finally {
+      setLiveRunning(false);
+    }
+  }, [source, age, sex, site]);
 
   const seedForUpload = useCallback(async (dataUrl: string): Promise<string> => {
     const img = new Image();
@@ -87,6 +134,7 @@ export default function AnalysePage() {
   const handleFile = useCallback(
     async (file: File) => {
       setError(null);
+      setLiveError(null);
       if (!file.type.startsWith("image/")) {
         setError("Please choose an image file (PNG, JPG or WebP).");
         return;
@@ -102,22 +150,26 @@ export default function AnalysePage() {
         reader.readAsDataURL(file);
       });
       const seed = await seedForUpload(dataUrl);
-      setSource({ kind: "upload", dataUrl, name: file.name, seed });
-      void runAnalysis(seed);
+      setSource({ kind: "upload", dataUrl, name: file.name, seed, file });
+      setResult(null);
+      setLiveResult(null);
+      setStage("idle");
     },
-    [runAnalysis, seedForUpload],
+    [seedForUpload],
   );
 
   const pickSample = useCallback(
     (sample: SampleImageDef) => {
       setError(null);
+      setLiveError(null);
       setSource({ kind: "sample", sample });
+      setLiveResult(null);
       void runAnalysis(`sample:${sample.id}`);
     },
     [runAnalysis],
   );
 
-  const rerun = useCallback(() => {
+  const rerunDemo = useCallback(() => {
     setError(null);
     const seed = source.kind === "sample" ? `sample:${source.sample.id}` : source.seed;
     void runAnalysis(seed);
@@ -130,12 +182,37 @@ export default function AnalysePage() {
       <header className="space-y-3">
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Analyse an image</h1>
         <p className="max-w-3xl leading-relaxed text-slate-600">
-          Upload a skin image or pick a built-in sample, then run the demo pipeline. You will see
-          each step — preprocessing, the CNN forward pass, softmax probabilities and the Grad-CAM
-          heatmap — exactly as the thesis model produced them.
+          Upload a skin image and run it through the real trained models (live backend), or try
+          the labelled demo simulation when the backend is not running. The live models are the
+          rebuild&apos;s ResNet-50, ResNet-18, VGG16 and InceptionV3, plus the hybrid model when
+          you add patient information.
         </p>
         <Disclaimer />
       </header>
+
+      {/* Mode toggle */}
+      <div
+        role="group"
+        aria-label="Analysis mode"
+        className="flex max-w-md overflow-hidden rounded-xl border border-slate-300 text-sm font-semibold"
+      >
+        <button
+          type="button"
+          onClick={() => setMode("live")}
+          aria-pressed={mode === "live"}
+          className={`flex-1 px-4 py-2.5 ${mode === "live" ? "bg-teal-600 text-white" : "bg-white text-slate-700 hover:bg-slate-50"}`}
+        >
+          Live model — real predictions
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("demo")}
+          aria-pressed={mode === "demo"}
+          className={`flex-1 px-4 py-2.5 ${mode === "demo" ? "bg-teal-600 text-white" : "bg-white text-slate-700 hover:bg-slate-50"}`}
+        >
+          Demo simulation
+        </button>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
         {/* Left: input */}
@@ -174,18 +251,36 @@ export default function AnalysePage() {
                 >
                   Upload an image
                 </button>
-                <button
-                  type="button"
-                  onClick={rerun}
-                  disabled={running}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:text-teal-800 disabled:opacity-50"
-                >
-                  {running ? "Analysing…" : "Run analysis"}
-                </button>
+                {mode === "live" ? (
+                  <button
+                    type="button"
+                    onClick={() => void runLive()}
+                    disabled={!canRunLive || liveRunning}
+                    className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+                  >
+                    {liveRunning ? "Contacting live model…" : "Run live model"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={rerunDemo}
+                    disabled={running}
+                    className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:text-teal-800 disabled:opacity-50"
+                  >
+                    {running ? "Analysing…" : "Run demo simulation"}
+                  </button>
+                )}
               </div>
+              {mode === "live" && !canRunLive && (
+                <p className="text-xs text-slate-500">
+                  The live model needs a real uploaded photo — the built-in samples are procedural
+                  placeholders, so upload an image to use it.
+                </p>
+              )}
               <p className="text-xs text-slate-500">
-                Drag &amp; drop an image here, or use the button. Images stay in your browser —
-                nothing is uploaded to a server.
+                Drag &amp; drop an image here, or use the button. In live mode the photo is sent
+                to the backend on your own machine (see the note below); in demo mode nothing
+                leaves your browser.
               </p>
               <input
                 ref={fileInputRef}
@@ -207,9 +302,59 @@ export default function AnalysePage() {
             </div>
           </div>
 
+          {/* Patient info — used by the hybrid model in live mode */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-sm font-bold text-slate-900">Patient information (optional)</h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              The hybrid model uses the photo <em>and</em> patient information. Give all three
+              fields to get its result; otherwise you still get the four image-only models.
+            </p>
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              <label className="block text-xs font-medium text-slate-600">
+                Age
+                <input
+                  type="number"
+                  min={0}
+                  max={120}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  placeholder="e.g. 55"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm text-slate-900"
+                />
+              </label>
+              <label className="block text-xs font-medium text-slate-600">
+                Sex
+                <select
+                  value={sex}
+                  onChange={(e) => setSex(e.target.value as "" | "female" | "male")}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900"
+                >
+                  <option value="">—</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                </select>
+              </label>
+              <label className="block text-xs font-medium text-slate-600">
+                Lesion site
+                <select
+                  value={site}
+                  onChange={(e) => setSite(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900"
+                >
+                  <option value="">—</option>
+                  {LESION_SITES.filter((s) => s !== "unknown").map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+
           <div>
             <h2 className="mb-2 text-sm font-semibold text-slate-800">
-              Or try a built-in sample <span className="font-normal text-slate-500">(procedural placeholders, not real lesions)</span>
+              Or try a built-in sample <span className="font-normal text-slate-500">(procedural placeholders, not real lesions — demo mode only)</span>
             </h2>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6" role="group" aria-label="Sample images">
               {SAMPLE_IMAGES.map((s) => {
@@ -232,154 +377,292 @@ export default function AnalysePage() {
             </div>
           </div>
 
-          {/* Pipeline steps */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-live="polite">
-            <h2 className="text-sm font-bold text-slate-900">Inference pipeline</h2>
-            <ol className="mt-3 space-y-3">
-              {STAGES.map((s, i) => {
-                const current = stageIndex(stage);
-                const state = stage === "done" || current > i ? "complete" : current === i ? "active" : "pending";
-                return (
-                  <li key={s.id} className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                        state === "complete"
-                          ? "bg-teal-600 text-white"
-                          : state === "active"
-                            ? "bg-teal-100 text-teal-800"
-                            : "bg-slate-100 text-slate-400"
-                      }`}
-                    >
-                      {state === "complete" ? "✓" : state === "active" ? <span className="animate-pulse-dot">●</span> : i + 1}
-                    </span>
-                    <div>
-                      <p className={`text-sm font-semibold ${state === "pending" ? "text-slate-400" : "text-slate-900"}`}>
-                        {s.label}
-                        {state === "active" && <span className="ml-2 text-xs font-normal text-teal-700">running…</span>}
-                      </p>
-                      <p className="text-xs text-slate-500">{s.detail}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-            {stage === "idle" && (
-              <p className="mt-3 text-xs text-slate-500">Pick a sample or upload an image, then run the analysis.</p>
-            )}
-          </div>
+          {/* Pipeline steps (demo mode) / live explainer (live mode) */}
+          {mode === "demo" ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-live="polite">
+              <h2 className="text-sm font-bold text-slate-900">Demo inference pipeline</h2>
+              <ol className="mt-3 space-y-3">
+                {STAGES.map((s, i) => {
+                  const current = stageIndex(stage);
+                  const state = stage === "done" || current > i ? "complete" : current === i ? "active" : "pending";
+                  return (
+                    <li key={s.id} className="flex items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                          state === "complete"
+                            ? "bg-teal-600 text-white"
+                            : state === "active"
+                              ? "bg-teal-100 text-teal-800"
+                              : "bg-slate-100 text-slate-400"
+                        }`}
+                      >
+                        {state === "complete" ? "✓" : state === "active" ? <span className="animate-pulse-dot">●</span> : i + 1}
+                      </span>
+                      <div>
+                        <p className={`text-sm font-semibold ${state === "pending" ? "text-slate-400" : "text-slate-900"}`}>
+                          {s.label}
+                          {state === "active" && <span className="ml-2 text-xs font-normal text-teal-700">running…</span>}
+                        </p>
+                        <p className="text-xs text-slate-500">{s.detail}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              {stage === "idle" && (
+                <p className="mt-3 text-xs text-slate-500">Pick a sample or upload an image, then run the demo simulation.</p>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-sm font-bold text-slate-900">How the live model works</h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                Your photo is sent to the Flask backend on this machine
+                (<code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">backend/app.py</code>),
+                which runs the trained PyTorch models and returns real predictions, real Grad-CAM
+                heatmaps and — when you give age, sex and lesion site — the hybrid result. The
+                backend must be running first:{" "}
+                <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">cd backend &amp;&amp; python app.py</code>
+              </p>
+            </div>
+          )}
         </section>
 
         {/* Right: results */}
         <section aria-label="Analysis results" className="space-y-4">
-          {running && (
-            <div className="space-y-4" aria-label="Analysis in progress">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="skeleton-shimmer h-6 w-2/3 rounded" />
-                <div className="skeleton-shimmer mt-3 h-4 w-1/2 rounded" />
-                <div className="skeleton-shimmer mt-4 h-2.5 w-full rounded-full" />
-                <div className="skeleton-shimmer mt-2 h-2.5 w-5/6 rounded-full" />
-                <div className="skeleton-shimmer mt-2 h-2.5 w-4/6 rounded-full" />
-              </div>
-              <div className="skeleton-shimmer aspect-square w-full rounded-2xl" />
-              <p className="text-center text-sm text-slate-500">Running the demo pipeline…</p>
-            </div>
-          )}
-
-          {!running && result && (
-            <div className="animate-slide-up space-y-4">
-              <div className="rounded-2xl border border-teal-200 bg-white p-5 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Demo prediction</p>
-                <p className="mt-1 text-2xl font-extrabold text-slate-900">{result.predicted.name}</p>
-                <p className="mt-1 text-sm text-slate-600">
-                  Confidence{" "}
-                  <span className="font-mono font-bold text-teal-700 tabular-nums">
-                    {(result.predicted.probability * 100).toFixed(1)}%
-                  </span>{" "}
-                  · simulated from this image&apos;s pixels (seed {result.seed})
-                </p>
-                <p className="mt-2 text-xs leading-relaxed text-slate-500">
-                  This is a deterministic demo output, not a diagnosis. The same image always gives
-                  the same result; a different image gives a different one.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="mb-3 text-sm font-bold text-slate-900">Probability distribution — all 7 classes</h2>
-                <ProbabilityBars probabilities={result.probabilities} />
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-slate-900">Grad-CAM heatmap</h2>
-                  <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={showHeat}
-                      onChange={(e) => setShowHeat(e.target.checked)}
-                      className="h-4 w-4 accent-teal-600"
-                    />
-                    Show heatmap
-                  </label>
+          {mode === "live" ? (
+            <>
+              {liveRunning && (
+                <div className="space-y-4" aria-label="Live analysis in progress">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div className="skeleton-shimmer h-6 w-2/3 rounded" />
+                    <div className="skeleton-shimmer mt-3 h-4 w-1/2 rounded" />
+                    <div className="skeleton-shimmer mt-4 h-2.5 w-full rounded-full" />
+                    <div className="skeleton-shimmer mt-2 h-2.5 w-5/6 rounded-full" />
+                  </div>
+                  <div className="skeleton-shimmer aspect-square w-full rounded-2xl" />
+                  <p className="text-center text-sm text-slate-500">Contacting the live model…</p>
                 </div>
-                <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
-                  <GradCamOverlay imageSrc={imageSrc} result={result} opacity={heatOpacity} showHeat={showHeat} alt={imageLabel} />
-                </div>
-                <label className="mt-3 block text-xs font-medium text-slate-600">
-                  Heatmap opacity: {Math.round(heatOpacity * 100)}%
-                  <input
-                    type="range"
-                    min={0.2}
-                    max={1}
-                    step={0.05}
-                    value={heatOpacity}
-                    onChange={(e) => setHeatOpacity(Number(e.target.value))}
-                    className="mt-1 w-full accent-teal-600"
-                    aria-label="Heatmap opacity"
-                  />
-                </label>
-                <p className="mt-2 text-xs leading-relaxed text-slate-500">
-                  Red areas are where the demo model &ldquo;looked&rdquo; most. In the real thesis
-                  model this came from Grad-CAM gradients; here the focus is derived from the same
-                  deterministic seed as the prediction.
-                </p>
-              </div>
-            </div>
-          )}
+              )}
 
-          {!running && !result && (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm">
-              <p className="text-4xl" aria-hidden="true">🔍</p>
-              <p className="mt-3 font-semibold text-slate-800">No analysis yet</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
-                Choose a sample image on the left — or upload your own — and run the analysis to see
-                the prediction, probabilities and Grad-CAM heatmap.
-              </p>
-            </div>
+              {!liveRunning && liveError && (
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm" role="alert">
+                  <p className="font-bold text-red-900">Live backend not connected</p>
+                  <p className="mt-1 font-mono text-sm leading-relaxed text-red-800">{liveError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setMode("demo")}
+                    className="mt-3 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800"
+                  >
+                    Run demo simulation instead
+                  </button>
+                </div>
+              )}
+
+              {!liveRunning && liveResult && (
+                <div className="animate-slide-up space-y-4">
+                  <div className="rounded-2xl border border-teal-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Live prediction — {liveResult.main.model} (real model)
+                    </p>
+                    <p className="mt-1 text-2xl font-extrabold text-slate-900">{liveResult.main.label}</p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Confidence{" "}
+                      <span className="font-mono font-bold text-teal-700 tabular-nums">
+                        {liveResult.main.confidence.toFixed(1)}%
+                      </span>{" "}
+                      · measured test accuracy 84.6% on 1,002 images
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 className="mb-3 text-sm font-bold text-slate-900">Photo vs Grad-CAM heatmap (real)</h2>
+                    <div className="grid grid-cols-2 gap-3">
+                      <figure>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={liveResult.original_uri} alt="Uploaded lesion photo" className="aspect-square w-full rounded-xl border border-slate-200 object-cover" />
+                        <figcaption className="mt-1 text-center text-xs font-medium text-slate-600">Original photo</figcaption>
+                      </figure>
+                      <figure>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={liveResult.overlay_uri} alt="Grad-CAM heatmap overlay from ResNet-50" className="aspect-square w-full rounded-xl border border-slate-200 object-cover" />
+                        <figcaption className="mt-1 text-center text-xs font-medium text-slate-600">Grad-CAM heatmap — where ResNet-50 looked</figcaption>
+                      </figure>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                      The heatmap comes from real gradients of the trained ResNet-50 model, not a
+                      drawn overlay. Red areas are where the model looked most.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 className="mb-3 text-sm font-bold text-slate-900">Probability distribution — all 7 classes (ResNet-50)</h2>
+                    <ProbabilityBars probabilities={liveProbabilities(liveResult)} />
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 className="mb-3 text-sm font-bold text-slate-900">Model comparison</h2>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {liveResult.comparison.map((c) => (
+                        <div key={c.model} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                          <p className="text-sm font-bold text-slate-900">{c.model}</p>
+                          <p className="mt-1 text-sm text-slate-700">
+                            {c.label} ·{" "}
+                            <span className="font-mono font-semibold tabular-nums">{c.confidence.toFixed(1)}%</span>
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Measured test accuracy {c.test_accuracy.toFixed(1)}% (n = 1,002)
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 className="mb-3 text-sm font-bold text-slate-900">Hybrid model — image + patient information</h2>
+                    {liveResult.hybrid ? (
+                      <div>
+                        <p className="text-lg font-extrabold text-slate-900">
+                          {liveResult.hybrid.label} ·{" "}
+                          <span className="font-mono text-teal-700 tabular-nums">
+                            {liveResult.hybrid.confidence.toFixed(1)}%
+                          </span>
+                        </p>
+                        <p className="mt-1 text-sm text-slate-600">
+                          {liveResult.hybrid.note} Best measured model in the rebuild.
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-sm leading-relaxed text-slate-600">
+                        {liveResult.hybrid_note ?? "No hybrid result for this photo."}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {!liveRunning && !liveResult && !liveError && (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm">
+                  <p className="text-4xl" aria-hidden="true">🔍</p>
+                  <p className="mt-3 font-semibold text-slate-800">No live analysis yet</p>
+                  <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+                    Upload a photo on the left — with age, sex and lesion site if you want the
+                    hybrid result — then run the live model.
+                  </p>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {running && (
+                <div className="space-y-4" aria-label="Analysis in progress">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div className="skeleton-shimmer h-6 w-2/3 rounded" />
+                    <div className="skeleton-shimmer mt-3 h-4 w-1/2 rounded" />
+                    <div className="skeleton-shimmer mt-4 h-2.5 w-full rounded-full" />
+                    <div className="skeleton-shimmer mt-2 h-2.5 w-5/6 rounded-full" />
+                    <div className="skeleton-shimmer mt-2 h-2.5 w-4/6 rounded-full" />
+                  </div>
+                  <div className="skeleton-shimmer aspect-square w-full rounded-2xl" />
+                  <p className="text-center text-sm text-slate-500">Running the demo pipeline…</p>
+                </div>
+              )}
+
+              {!running && result && (
+                <div className="animate-slide-up space-y-4">
+                  <div className="rounded-2xl border border-teal-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Demo simulation — not a real model result</p>
+                    <p className="mt-1 text-2xl font-extrabold text-slate-900">{result.predicted.name}</p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Confidence{" "}
+                      <span className="font-mono font-bold text-teal-700 tabular-nums">
+                        {(result.predicted.probability * 100).toFixed(1)}%
+                      </span>{" "}
+                      · simulated from this image&apos;s pixels (seed {result.seed})
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                      This is a deterministic demo output, not a diagnosis and not a real model.
+                      The same image always gives the same result; a different image gives a
+                      different one.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h2 className="mb-3 text-sm font-bold text-slate-900">Probability distribution — all 7 classes (simulated)</h2>
+                    <ProbabilityBars probabilities={result.probabilities} />
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-sm font-bold text-slate-900">Grad-CAM-style heatmap (simulated)</h2>
+                      <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={showHeat}
+                          onChange={(e) => setShowHeat(e.target.checked)}
+                          className="h-4 w-4 accent-teal-600"
+                        />
+                        Show heatmap
+                      </label>
+                    </div>
+                    <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
+                      <GradCamOverlay imageSrc={imageSrc} result={result} opacity={heatOpacity} showHeat={showHeat} alt={imageLabel} />
+                    </div>
+                    <label className="mt-3 block text-xs font-medium text-slate-600">
+                      Heatmap opacity: {Math.round(heatOpacity * 100)}%
+                      <input
+                        type="range"
+                        min={0.2}
+                        max={1}
+                        step={0.05}
+                        value={heatOpacity}
+                        onChange={(e) => setHeatOpacity(Number(e.target.value))}
+                        className="mt-1 w-full accent-teal-600"
+                        aria-label="Heatmap opacity"
+                      />
+                    </label>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                      Red areas are where the demo model &ldquo;looked&rdquo; most. In the real model
+                      this came from Grad-CAM gradients; here the focus is derived from the same
+                      deterministic seed as the prediction.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {!running && !result && (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm">
+                  <p className="text-4xl" aria-hidden="true">🔍</p>
+                  <p className="mt-3 font-semibold text-slate-800">No analysis yet</p>
+                  <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+                    Choose a sample image on the left — or upload your own — and run the demo
+                    simulation to see the prediction, probabilities and Grad-CAM-style heatmap.
+                  </p>
+                </div>
+              )}
+            </>
           )}
 
           <details className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <summary className="cursor-pointer text-sm font-bold text-slate-900">How this demo works</summary>
+            <summary className="cursor-pointer text-sm font-bold text-slate-900">How this page works</summary>
             <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
               <p>
-                The thesis model was a CNN trained in TensorFlow on HAM10000. That trained model
-                is <strong className="text-slate-900">not</strong> bundled here — instead,{" "}
+                <strong className="text-slate-900">Live model:</strong> your photo is sent to the
+                Flask backend (<code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">backend/app.py</code>),
+                which runs the real trained PyTorch models and returns real predictions, real
+                Grad-CAM heatmaps and the hybrid result when patient information is supplied.
+              </p>
+              <p>
+                <strong className="text-slate-900">Demo simulation:</strong>{" "}
                 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">demoInference</code>{" "}
                 in <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">lib/inference.ts</code>{" "}
                 derives a deterministic probability distribution from a seed: for uploads, a hash
                 of downsampled pixel values; for samples, the sample id. Same image → same result,
-                every time.
+                every time. The heatmap is a smooth radial-gradient overlay blended over the image
+                in the browser — a visual stand-in for Grad-CAM, not a gradient computation.
               </p>
-              <p>
-                The pipeline animation, probability bars and canvas heatmap show what the real
-                model&apos;s interface looked like. The heatmap is a smooth radial-gradient overlay
-                blended over the image in the browser — a visual stand-in for Grad-CAM, not a
-                gradient computation.
-              </p>
-              <p>
-                Nothing you upload leaves your browser, and no result shown here is a medical
-                diagnosis.
-              </p>
+              <p>Nothing shown here is a medical diagnosis.</p>
             </div>
           </details>
         </section>

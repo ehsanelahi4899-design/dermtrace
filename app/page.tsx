@@ -2,19 +2,20 @@ import Link from "next/link";
 import { Disclaimer } from "@/components/Disclaimer";
 import { SampleImageSvg } from "@/components/SampleImage";
 import { SAMPLE_IMAGES } from "@/lib/samples";
+import { BEST_MODEL, improvementOverBaseline } from "@/lib/training";
 
 const STATS = [
-  { value: "89%", label: "Validation accuracy" },
+  { value: `${(BEST_MODEL.testAccuracy * 100).toFixed(1)}%`, label: "Hybrid test accuracy (n = 1,002)" },
   { value: "10,015", label: "HAM10000 images" },
   { value: "7", label: "Lesion classes" },
-  { value: "+12 pts", label: "Over baseline model (77%)" },
+  { value: `+${improvementOverBaseline()} pts`, label: "Above majority-class baseline (67.0%)" },
 ];
 
 const FEATURES = [
   {
     href: "/analyse",
     title: "Analyse an image",
-    body: "Upload a photo or pick a sample, watch the simulated inference pipeline run step by step, and see the predicted class, full probability distribution and a Grad-CAM-style heatmap.",
+    body: "Upload a photo or pick a sample, run the real trained models (or the labelled demo simulation when the backend is not running), and see the predicted class, full probability distribution and a real Grad-CAM heatmap.",
     cta: "Try the analyser →",
   },
   {
@@ -74,9 +75,9 @@ export default function Home() {
             <SampleImageSvg sample={SAMPLE_IMAGES[0]} className="aspect-square w-full" />
           </div>
           <div className="absolute bottom-4 left-4 rounded-xl bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Demo prediction</p>
-            <p className="text-sm font-bold text-slate-900">Melanocytic nevus · 84.2%</p>
-            <p className="text-xs text-slate-500">Simulated inference — see the Analyse page</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Best measured result</p>
+            <p className="text-sm font-bold text-slate-900">Hybrid model · 85.9% test accuracy</p>
+            <p className="text-xs text-slate-500">Measured on 1,002 held-out images — see the Model page</p>
           </div>
           <p className="mt-2 text-xs text-slate-500">
             Procedural placeholder image, not a real lesion photograph.
@@ -119,18 +120,21 @@ export default function Home() {
             dermatoscopic images, classifying each image into one of seven lesion types.
           </p>
           <p>
-            The model reached <strong className="text-slate-900">89% validation accuracy</strong>,
-            about 12 points above a majority-class baseline, with data augmentation and class
-            weighting to handle the dataset&apos;s heavy imbalance. Just as important, every
-            prediction was paired with a Grad-CAM heatmap, so the model shows its working.
-            The training pipeline was built in TensorFlow/Keras with NumPy and Pandas, and
-            packaged with Docker for reproducibility.
+            The thesis reported <strong className="text-slate-900">89% validation accuracy</strong>.
+            Rebuilding the work from scratch in PyTorch — after the original data was lost —
+            measured <strong className="text-slate-900">85.9% test accuracy</strong> for the
+            hybrid model (image plus patient information: age, sex, lesion site) and{" "}
+            <strong className="text-slate-900">84.6%</strong> for the best image-only model,
+            ResNet-50, on 1,002 held-out test images. The 89% headline was not reproduced, and
+            this site says so plainly: the measured numbers are the ones that count. Just as
+            important, every prediction was paired with a Grad-CAM heatmap, so the model shows
+            its working.
           </p>
           <p className="text-sm">
-            This site is the interactive companion to that thesis — rebuilt as a Next.js +
-            TypeScript portfolio demo. The analyser here runs a deterministic{" "}
-            <strong className="text-slate-900">simulated</strong> inference so the interface can
-            be explored; it is not the trained model and it is not a diagnosis.
+            This site is the interactive companion to that research — rebuilt as a Next.js +
+            TypeScript app with a real Flask + PyTorch backend. The Analyse page can run the
+            live trained models when the backend is running, or a clearly-labelled demo
+            simulation when it is not. Neither is a diagnosis.
           </p>
         </div>
         <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-3">

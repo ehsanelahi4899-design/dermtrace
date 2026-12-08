@@ -1,5 +1,5 @@
 export const DISCLAIMER =
-  "Demo only — simulated inference for portfolio purposes. Not a medical diagnosis.";
+  "Demo / research only — not a medical diagnosis.";
 
 export function Disclaimer({ compact = false }: { compact?: boolean }) {
   return (
@@ -12,7 +12,9 @@ export function Disclaimer({ compact = false }: { compact?: boolean }) {
       }
     >
       <span aria-hidden="true">⚠ </span>
-      {DISCLAIMER} If you are worried about a skin lesion, see a clinician.
+      {DISCLAIMER} The models were trained on clinic close-up photos and the
+      best one is right about 86% of the time. If you are worried about a skin
+      lesion, see a clinician.
     </div>
   );
 }

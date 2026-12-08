@@ -1,74 +1,108 @@
-# DermaLens — Skin Lesion Classifier (Portfolio Demo)
+# DermaLens — Skin Lesion Classifier
 
-An interactive portfolio demo presenting my MSc thesis: **skin disease prediction and
-classification using deep learning on the HAM10000 dataset**.
+An interactive app presenting my MSc research: **skin disease prediction and
+classification using deep learning on the HAM10000 dataset**. The Analyse page
+runs the **real trained models** through the Flask backend in `backend/` — or a
+clearly-labelled demo simulation when the backend is not running.
 
-> **⚠ Demo only — simulated inference for portfolio purposes. Not a medical diagnosis.**
+> **⚠ Demo / research only — not a medical diagnosis.**
 >
-> The analyser on this site does **not** run a trained medical model. It runs a
-> deterministic demo simulation (`demoInference` in `lib/inference.ts`) so the interface
-> can be explored end to end. Nothing shown here is a diagnosis, and this site must not
-> be used to assess a real skin lesion. If you are worried about a skin lesion, see a
-> clinician.
+> The models were trained on dermatoscopic (clinic close-up) photos and the
+> best one is right about 86% of the time. Never use any result here as
+> medical advice. If you are worried about a skin lesion, see a clinician.
+
+## Measured results — the honest numbers
+
+The original thesis (TensorFlow/Keras) reported **89% validation accuracy**.
+After the thesis data was lost, the work was rebuilt from scratch in PyTorch
+on HAM10000 alone. The rebuild measured, on the held-out test set of 1,002
+images:
+
+| Model | Test accuracy | Best val | Macro F1 |
+| --- | --- | --- | --- |
+| **Hybrid (image + age/sex/site)** | **85.9%** | 85.6% | 0.808 |
+| ResNet-50 (best image-only) | 84.6% | 84.6% | 0.798 |
+| ResNet-18 | 83.2% | 83.7% | 0.786 |
+| VGG16 | 75.0% | 72.5% | 0.654 |
+| InceptionV3 | 73.2% | 73.1% | 0.617 |
+
+The 89% thesis headline was **not** reproduced — it is reported here only as
+the original claim, never as a measured result of the rebuild. The hybrid
+model (frozen ResNet-18 backbone + a small metadata network over age, sex and
+lesion site) is the first step toward the thesis's original image+symptoms
+hybrid; the symptom data was lost, so HAM10000 patient data stands in for it.
 
 ## What it is
 
-My MSc thesis (MSc Computer Science, Data Science — Ulster University, **Distinction**)
-trained a convolutional neural network on the [HAM10000 dataset](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/DBW86T)
-(10,015 dermatoscopic images, 7 lesion classes) to classify skin lesions, reaching
-**89% validation accuracy** — about 12 points above the baseline model — with Grad-CAM
-heatmaps so every prediction could be inspected.
+My MSc thesis (MSc Computer Science, Data Science — Ulster University,
+**Distinction**) trained a convolutional neural network on the
+[HAM10000 dataset](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/DBW86T)
+(10,015 dermatoscopic images, 7 lesion classes) to classify skin lesions,
+with Grad-CAM heatmaps so every prediction could be inspected.
 
-DermaLens is the interactive companion to that thesis, rebuilt as a modern web app. It
-presents the research as a product you can try: analyse an image, explore the dataset,
-inspect the training run, and see how Grad-CAM explainability works.
+DermaLens is the interactive companion to that research, rebuilt as a modern
+web app. It presents the research as a product you can try: analyse an image
+with the real models, explore the dataset, inspect the measured training
+results, and see real Grad-CAM heatmaps.
 
 ## Features
 
-- **Analyse page** — upload a skin image (stays in your browser) or pick one of six
-  built-in procedural sample images, then watch a step-by-step simulated inference
-  pipeline: preprocess → CNN forward pass → softmax → Grad-CAM. Results show the
-  predicted class with confidence, a 7-class probability distribution, and a
-  Grad-CAM-style heatmap generated client-side on a canvas, with a toggle and opacity
-  slider.
-- **Dataset explorer** — the real published HAM10000 stats (nv 6,705 · mel 1,113 ·
-  bkl 1,099 · bcc 514 · akiec 327 · vasc 142 · df 115) as interactive bar and donut
-  charts, plain-English class cards, and the 80/20 train/validation split.
-- **Model & training dashboard** — CNN architecture diagram, hand-rolled SVG training
-  accuracy/loss curves, per-class precision/recall/F1 table, and a confusion-matrix
-  heatmap.
-- **Grad-CAM explainer** — what Grad-CAM is, how the heatmap is produced, and a
-  before/after toggle, including what a heatmap can and cannot tell you.
+- **Analyse page** — upload a skin image, add age/sex/lesion site for the
+  hybrid result, and run the **live models** via the backend: real
+  predictions from all four image-only models plus the hybrid, real Grad-CAM
+  heatmap, 7-class probability bars. If the backend is not running, it says
+  so plainly and offers the labelled **demo simulation** instead.
+- **Dataset explorer** — the real published HAM10000 stats (nv 6,705 · mel
+  1,113 · bkl 1,099 · bcc 514 · akiec 327 · vasc 142 · df 115) as interactive
+  bar and donut charts, plain-English class cards, and the real 80/10/10
+  train/validation/test split (8,012 / 1,001 / 1,002).
+- **Model & training dashboard** — the measured results table for all five
+  models, the rebuild setup, the hybrid model's real per-epoch accuracy/loss
+  curves, per-class precision/recall/F1, and the real confusion matrix — plus
+  an honest note about the 89% thesis headline.
+- **Grad-CAM explainer** — what Grad-CAM is, how the heatmap is produced,
+  and **real** Grad-CAM figures from the rebuild (three-panel original /
+  heatmap / overlay), including examples the model got wrong.
 
-## The demo model, honestly
+## Live models vs demo simulation
 
-The thesis model was a CNN trained in **TensorFlow/Keras (Python)**, with NumPy/Pandas
-and Docker. That trained model is **not** bundled here — shipping a real medical model
-in a portfolio demo would be irresponsible, and a browser demo cannot reproduce the
-training pipeline.
+The live path runs the trained PyTorch models in `backend/` (Flask). Start it
+first — see `backend/README.md` for the checkpoint files, which are
+downloaded from Google Drive and are not in this repo.
 
-Instead, `lib/inference.ts` implements `demoInference`: a clearly-commented,
-deterministic simulation that derives a plausible probability distribution from a seed
-(a hash of downsampled pixel values for uploads, or the sample id for built-in
-samples). The same image always gives the same result; a different image gives a
-different one. The heatmap is a smooth radial-gradient overlay blended over the image
-on a canvas — a visual stand-in for Grad-CAM, not a gradient computation. The UI and
-this README say so everywhere a result appears.
+The demo simulation (`lib/inference.ts`, `demoInference`) is a
+clearly-commented, deterministic simulation that derives a plausible
+probability distribution from a seed (a hash of downsampled pixel values for
+uploads, or the sample id for built-in samples). The same image always gives
+the same result; a different image gives a different one. The heatmap is a
+smooth radial-gradient overlay blended over the image on a canvas — a visual
+stand-in for Grad-CAM, not a gradient computation. The UI says "Demo
+simulation — not a real model result" everywhere a simulated result appears.
 
-The sample images are procedural SVG placeholders (abstract skin-toned shapes), not
-photographs of real lesions. No medical imagery is downloaded or bundled.
+The sample images are procedural SVG placeholders (abstract skin-toned shapes),
+not photographs of real lesions. No medical imagery is downloaded or bundled,
+except the real Grad-CAM figures in `public/gradcam/` (three-panel figures
+from the rebuild's test set).
 
 ## Stack
 
 - **Next.js 16** (App Router) · **React 19** · **TypeScript** · **Tailwind CSS v4**
+- **Flask + PyTorch** backend (`backend/`) running the trained models
 - **Vitest** for unit tests of the pure logic
-- No backend, no database — everything runs client-side
+- No database — the frontend calls the local backend over HTTP
 
 ## Getting started
 
 ```bash
+# 1. Backend (needs the checkpoint files — see backend/README.md)
+cd backend
+python -m venv venv
+venv/bin/pip install -r requirements.txt
+venv/bin/python app.py        # http://127.0.0.1:5000
+
+# 2. Frontend (from the repo root, in a second terminal)
 npm install
-npm run dev        # http://localhost:3000
+npm run dev                   # http://localhost:3000
 ```
 
 ```bash
@@ -78,37 +112,49 @@ npm test           # run the Vitest suite
 npm run lint       # ESLint
 ```
 
+Set `NEXT_PUBLIC_API_URL` to point the frontend at a backend on another
+address (default `http://127.0.0.1:5000`).
+
 ## Project structure
 
 ```
 app/
-  page.tsx           Home — thesis summary and feature links
-  analyse/page.tsx   The analyser (upload / samples / pipeline / results)
-  dataset/page.tsx   HAM10000 explorer
-  model/page.tsx     Architecture, training curves, metrics, confusion matrix
-  grad-cam/page.tsx  Grad-CAM explainer with before/after toggle
+  page.tsx           Home — research summary and feature links
+  analyse/page.tsx   The analyser — live models or demo simulation
+  dataset/page.tsx   HAM10000 explorer (real counts, 80/10/10 split)
+  model/page.tsx     Measured results, rebuild setup, curves, confusion matrix
+  grad-cam/page.tsx  Grad-CAM explainer with real heatmap figures
 components/
-  GradCamOverlay.tsx Canvas heatmap overlay
+  GradCamOverlay.tsx Canvas heatmap overlay (demo mode)
   ProbabilityBars.tsx 7-class probability distribution
   SampleImage.tsx    Procedural SVG placeholder images
   charts.tsx         Donut chart, SVG line charts, confusion matrix
   Disclaimer.tsx     The demo/medical disclaimer shown on every page
 lib/
-  classes.ts         HAM10000 classes and published counts
+  classes.ts         HAM10000 classes, counts and the 80/10/10 split
   inference.ts       demoInference — the labelled demo simulation
-  training.ts        Training history, per-class metrics, confusion matrix
+  live.ts            Live-backend client (POST /api/predict) + site list
+  training.ts        Measured rebuild results (real numbers only)
   samples.ts         Built-in procedural sample definitions
-  logic.test.ts      Vitest tests (normalisation, stats, determinism)
+  logic.test.ts      Vitest tests (normalisation, stats, determinism, results)
+backend/
+  app.py             Flask app: HTML page + POST /api/predict
+  templates/         Upload form + side-by-side results page
+  phase2/            Hybrid model code (common.py, hybrid_model.py)
+  requirements.txt   Python package versions
+  README.md          Backend setup, checkpoints, API contract
+public/gradcam/      Real Grad-CAM figures from the rebuild
 ```
 
 ## Author
 
 **Ehsan Elahi** — MSc Computer Science (Data Science), Ulster University.
-Lead Full-Stack Engineer (React / Next.js / TypeScript). Thesis stack: Python,
-TensorFlow/Keras, NumPy, Pandas, Docker.
+Lead Full-Stack Engineer (React / Next.js / TypeScript). Rebuild stack: Python,
+PyTorch, NumPy, Pandas, Flask; frontend Next.js / TypeScript / Tailwind.
 
 ## Licence
 
-Portfolio demo — free to read and learn from. The HAM10000 dataset is published under
-its own terms (Tschandl, Rosendahl & Kittler, 2018); only its published aggregate
-statistics are reproduced here.
+Portfolio project — free to read and learn from. The HAM10000 dataset is
+published under its own terms (Tschandl, Rosendahl & Kittler, 2018); only its
+published aggregate statistics and the rebuild's own Grad-CAM figures are
+reproduced here.

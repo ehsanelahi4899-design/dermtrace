@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skin Lesion Checker — Side by Side</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; color: #222; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 19px; margin-top: 28px; border-top: 1px solid #ccc; padding-top: 16px; }
+  .disclaimer { background: #fff3cd; border: 1px solid #e6c200; padding: 10px 14px; border-radius: 6px; margin: 16px 0; }
+  .error { background: #fde8e8; border: 1px solid #d33; padding: 10px 14px; border-radius: 6px; }
+  .side-by-side { display: flex; gap: 16px; flex-wrap: wrap; }
+  .side-by-side figure { flex: 1 1 300px; margin: 0; }
+  .side-by-side img { width: 100%; border: 1px solid #999; border-radius: 6px; }
+  .side-by-side figcaption { text-align: center; font-weight: bold; margin-top: 6px; }
+  .prediction { font-size: 20px; margin: 12px 0 4px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .bar-row .name { width: 190px; }
+  .bar-row .track { flex: 1; background: #eee; height: 14px; border-radius: 7px; }
+  .bar-row .fill { background: #2a7de1; height: 14px; border-radius: 7px; }
+  .bar-row .pct { width: 60px; text-align: right; }
+  .compare { display: flex; gap: 16px; flex-wrap: wrap; }
+  .card { flex: 1 1 200px; border: 1px solid #999; border-radius: 6px; padding: 12px; }
+  .card h3 { margin: 0 0 6px; }
+  .card .main-tag { color: #2a7de1; font-size: 13px; }
+  form { margin: 16px 0; }
+  button { padding: 10px 18px; font-size: 16px; cursor: pointer; }
+  .note { color: #555; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Skin Lesion Checker — Side by Side</h1>
+
+<div class="disclaimer"><strong>Demo / research only — not a medical diagnosis.</strong>
+These models were trained on clinic close-up (dermatoscopic) photos and are right
+about 85% of the time. Never use the result as medical advice — see a clinician
+for any real skin concern.</div>
+
+<form method="post" enctype="multipart/form-data">
+  <label>Choose a lesion photo (JPG or PNG):
+    <input type="file" name="photo" accept=".jpg,.jpeg,.png" required>
+  </label>
+  <button type="submit">Check this photo</button>
+</form>
+
+{% if error %}
+<div class="error">{{ error }}</div>
+{% endif %}
+
+{% if result %}
+<h2>Result — photo vs. what the model saw</h2>
+<div class="side-by-side">
+  <figure>
+    <img src="{{ result.orig_uri }}" alt="Original photo">
+    <figcaption>Your photo</figcaption>
+  </figure>
+  <figure>
+    <img src="{{ result.overlay_uri }}" alt="Grad-CAM heatmap overlay">
+    <figcaption>Grad-CAM — where ResNet-50 looked (red = most attention)</figcaption>
+  </figure>
+</div>
+
+<p class="prediction">Prediction (ResNet-50): <strong>{{ result.pred }} ({{ result.code }}) — {{ "%.1f"|format(result.conf) }}% confident</strong></p>
+
+<h3>All 7 classes (ResNet-50)</h3>
+{% for p in result.probs %}
+<div class="bar-row">
+  <span class="name">{{ p.name }} ({{ p.code }})</span>
+  <span class="track"><span class="fill" style="display:block;width:{{ p.pct }}%"></span></span>
+  <span class="pct">{{ "%.1f"|format(p.pct) }}%</span>
+</div>
+{% endfor %}
+
+<h2>Model comparison — same photo, four models</h2>
+<div class="compare">
+{% for c in result.comparison %}
+  <div class="card">
+    <h3>{{ c.label }} {% if c.is_main %}<span class="main-tag">(main model)</span>{% endif %}</h3>
+    <p><strong>{{ c.pred }} ({{ c.code }})</strong><br>{{ "%.1f"|format(c.conf) }}% confident</p>
+  </div>
+{% endfor %}
+</div>
+<p class="note">Measured test accuracies (1,002 test images): ResNet-50 84.6%, ResNet-18 83.2%, VGG16 75.0%, InceptionV3 73.2%.</p>
+<p><a href="/">Check another photo</a></p>
+{% endif %}
+</body>
+</html>

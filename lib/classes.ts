@@ -104,15 +104,19 @@ export function classShare(lesionClass: LesionClass): number {
   return (lesionClass.count / TOTAL_IMAGES) * 100;
 }
 
-/** Train/validation split used in the thesis (80/20). */
+/** Train / validation / test split used in the rebuild (stratified, seed 42). */
 export const SPLIT = {
-  trainFraction: 0.8,
-  validationFraction: 0.2,
-  get trainCount(): number {
-    return Math.round(TOTAL_IMAGES * this.trainFraction);
+  trainCount: 8012,
+  validationCount: 1001,
+  testCount: 1002,
+  get trainFraction(): number {
+    return this.trainCount / TOTAL_IMAGES;
   },
-  get validationCount(): number {
-    return TOTAL_IMAGES - this.trainCount;
+  get validationFraction(): number {
+    return this.validationCount / TOTAL_IMAGES;
+  },
+  get testFraction(): number {
+    return this.testCount / TOTAL_IMAGES;
   },
 } as const;
 

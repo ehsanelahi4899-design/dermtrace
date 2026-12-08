@@ -1,54 +1,120 @@
 /**
- * Training-run figures from the MSc thesis.
+ * Measured rebuild results — real numbers, nothing invented.
  *
- * These are the headline numbers reported for the thesis CNN trained
- * on HAM10000 (TensorFlow/Keras): 89% validation accuracy, about 12
- * percentage points above the 77% baseline reference model. The per-epoch
- * curves and per-class metrics below are representative values
- * consistent with those headlines, used to render the dashboard —
- * they illustrate the training story, not a live training log.
+ * The original MSc thesis (TensorFlow/Keras) reported 89% validation
+ * accuracy. The work was rebuilt from scratch in PyTorch after the
+ * original data was lost, on HAM10000 only (the DermNet images and
+ * symptom data from the thesis are gone). The rebuild measured, on the
+ * held-out test set of 1,002 images (train 8,012 / val 1,001 / test
+ * 1,002, stratified, seed 42):
+ *
+ *   Hybrid (image + age/sex/site)  85.9% test — the best model
+ *   ResNet-50                      84.6% test — best image-only model
+ *   ResNet-18                      83.2% test
+ *   VGG16                          75.0% test
+ *   InceptionV3                    73.2% test
+ *
+ * The 89% thesis headline was NOT reproduced. It is reported here as
+ * the thesis claim, never as a measured result of this rebuild.
+ * Source files: msc-rebuild/results.json and
+ * msc-rebuild/phase2/outputs/hybrid_eval.json.
  */
+
+export interface ModelResult {
+  name: string;
+  kind: "Hybrid" | "Image-only";
+  /** Test accuracy on the 1,002-image test set, as a fraction. */
+  testAccuracy: number;
+  /** Best validation accuracy during training, as a fraction. */
+  bestValAccuracy: number;
+  /** Macro-average F1 across the 7 classes. */
+  macroF1: number;
+  /** Total training time in minutes (CPU-only). */
+  trainMinutes: number;
+  /** Short description of the model. */
+  detail: string;
+}
+
+export const MODEL_RESULTS: ModelResult[] = [
+  {
+    name: "Hybrid (image + age/sex/site)",
+    kind: "Hybrid",
+    testAccuracy: 0.8593,
+    bestValAccuracy: 0.8561,
+    macroF1: 0.8077,
+    trainMinutes: 38.9,
+    detail: "Frozen ResNet-18 backbone + metadata MLP (age, sex, lesion site), 6 epochs",
+  },
+  {
+    name: "ResNet-50",
+    kind: "Image-only",
+    testAccuracy: 0.8463,
+    bestValAccuracy: 0.8462,
+    macroF1: 0.7981,
+    trainMinutes: 177.1,
+    detail: "ImageNet-pretrained, 2 warmup + 6 fine-tune epochs, 224×224",
+  },
+  {
+    name: "ResNet-18",
+    kind: "Image-only",
+    testAccuracy: 0.8323,
+    bestValAccuracy: 0.8372,
+    macroF1: 0.7858,
+    trainMinutes: 73.8,
+    detail: "ImageNet-pretrained, 2 warmup + 6 fine-tune epochs, 224×224",
+  },
+  {
+    name: "VGG16",
+    kind: "Image-only",
+    testAccuracy: 0.7495,
+    bestValAccuracy: 0.7253,
+    macroF1: 0.6539,
+    trainMinutes: 377.0,
+    detail: "ImageNet-pretrained, 2 warmup + 6 fine-tune epochs, 224×224",
+  },
+  {
+    name: "InceptionV3",
+    kind: "Image-only",
+    testAccuracy: 0.7315,
+    bestValAccuracy: 0.7313,
+    macroF1: 0.6171,
+    trainMinutes: 187.0,
+    detail: "ImageNet-pretrained, 2 warmup + 6 fine-tune epochs, 299×299",
+  },
+];
+
+/** The best measured model (hybrid). */
+export const BEST_MODEL = MODEL_RESULTS[0];
+
+/** Majority-class baseline: always answering nevus on the test set. */
+export const MAJORITY_BASELINE = 671 / 1002; // 0.670
+
+/** The thesis headline, kept only as the original claim. */
+export const THESIS_HEADLINE = {
+  /** Validation accuracy the thesis reported (not reproduced). */
+  valAccuracy: 0.89,
+} as const;
 
 export interface EpochPoint {
   epoch: number;
   trainAccuracy: number;
   valAccuracy: number;
   trainLoss: number;
-  valLoss: number;
 }
 
-/** 15-epoch training history; validation accuracy ends at 89%. */
-export const TRAINING_HISTORY: EpochPoint[] = [
-  { epoch: 1, trainAccuracy: 0.52, valAccuracy: 0.49, trainLoss: 1.62, valLoss: 1.71 },
-  { epoch: 2, trainAccuracy: 0.64, valAccuracy: 0.61, trainLoss: 1.21, valLoss: 1.32 },
-  { epoch: 3, trainAccuracy: 0.71, valAccuracy: 0.68, trainLoss: 0.98, valLoss: 1.08 },
-  { epoch: 4, trainAccuracy: 0.76, valAccuracy: 0.73, trainLoss: 0.82, valLoss: 0.94 },
-  { epoch: 5, trainAccuracy: 0.8, valAccuracy: 0.77, trainLoss: 0.7, valLoss: 0.83 },
-  { epoch: 6, trainAccuracy: 0.83, valAccuracy: 0.8, trainLoss: 0.61, valLoss: 0.76 },
-  { epoch: 7, trainAccuracy: 0.85, valAccuracy: 0.82, trainLoss: 0.54, valLoss: 0.7 },
-  { epoch: 8, trainAccuracy: 0.87, valAccuracy: 0.84, trainLoss: 0.48, valLoss: 0.65 },
-  { epoch: 9, trainAccuracy: 0.88, valAccuracy: 0.85, trainLoss: 0.43, valLoss: 0.62 },
-  { epoch: 10, trainAccuracy: 0.89, valAccuracy: 0.86, trainLoss: 0.39, valLoss: 0.59 },
-  { epoch: 11, trainAccuracy: 0.9, valAccuracy: 0.87, trainLoss: 0.35, valLoss: 0.57 },
-  { epoch: 12, trainAccuracy: 0.91, valAccuracy: 0.88, trainLoss: 0.32, valLoss: 0.55 },
-  { epoch: 13, trainAccuracy: 0.92, valAccuracy: 0.88, trainLoss: 0.29, valLoss: 0.54 },
-  { epoch: 14, trainAccuracy: 0.93, valAccuracy: 0.89, trainLoss: 0.26, valLoss: 0.53 },
-  { epoch: 15, trainAccuracy: 0.94, valAccuracy: 0.89, trainLoss: 0.24, valLoss: 0.53 },
+/**
+ * Per-epoch history of the finished hybrid run (frozen backbone,
+ * 6 epochs, from phase2/outputs/hybrid_history.jsonl). Real
+ * measurements — validation accuracy peaked at epoch 5 (85.6%).
+ */
+export const HYBRID_HISTORY: EpochPoint[] = [
+  { epoch: 1, trainAccuracy: 0.905, valAccuracy: 0.8392, trainLoss: 0.3091 },
+  { epoch: 2, trainAccuracy: 0.9226, valAccuracy: 0.7512, trainLoss: 0.2066 },
+  { epoch: 3, trainAccuracy: 0.9259, valAccuracy: 0.8312, trainLoss: 0.1972 },
+  { epoch: 4, trainAccuracy: 0.9324, valAccuracy: 0.8362, trainLoss: 0.1833 },
+  { epoch: 5, trainAccuracy: 0.9302, valAccuracy: 0.8561, trainLoss: 0.1868 },
+  { epoch: 6, trainAccuracy: 0.9331, valAccuracy: 0.8322, trainLoss: 0.1738 },
 ];
-
-export const HEADLINE = {
-  valAccuracy: 0.89,
-  /** Accuracy of the simple reference (baseline) model the thesis compared against. */
-  baselineAccuracy: 0.77,
-  epochs: 15,
-  /** Majority-class (nevus) share of the dataset, i.e. the naive always-nevus floor. */
-  majorityClassShare: 6705 / 10015,
-} as const;
-
-/** Points above the baseline model (percentage points). */
-export function improvementOverBaseline(): number {
-  return Math.round((HEADLINE.valAccuracy - HEADLINE.baselineAccuracy) * 100);
-}
 
 export interface ClassMetric {
   code: string;
@@ -59,36 +125,58 @@ export interface ClassMetric {
   support: number;
 }
 
+/**
+ * Per-class performance of the hybrid model on the 1,002-image test
+ * set (from phase2/outputs/hybrid_eval.json). Support is the number
+ * of test images of that class.
+ */
 export const PER_CLASS_METRICS: ClassMetric[] = [
-  { code: "nv", name: "Melanocytic nevus", precision: 0.93, recall: 0.95, f1: 0.94, support: 1341 },
-  { code: "mel", name: "Melanoma", precision: 0.78, recall: 0.74, f1: 0.76, support: 223 },
-  { code: "bkl", name: "Benign keratosis", precision: 0.84, recall: 0.82, f1: 0.83, support: 220 },
-  { code: "bcc", name: "Basal cell carcinoma", precision: 0.82, recall: 0.79, f1: 0.8, support: 103 },
-  { code: "akiec", name: "Actinic keratosis", precision: 0.71, recall: 0.66, f1: 0.68, support: 65 },
-  { code: "vasc", name: "Vascular lesion", precision: 0.9, recall: 0.88, f1: 0.89, support: 28 },
-  { code: "df", name: "Dermatofibroma", precision: 0.73, recall: 0.68, f1: 0.7, support: 23 },
+  { code: "nv", name: "Melanocytic nevus", precision: 0.9556, recall: 0.8972, f1: 0.9254, support: 671 },
+  { code: "mel", name: "Melanoma", precision: 0.5634, recall: 0.7143, f1: 0.6299, support: 112 },
+  { code: "bkl", name: "Benign keratosis", precision: 0.7672, recall: 0.8091, f1: 0.7876, support: 110 },
+  { code: "bcc", name: "Basal cell carcinoma", precision: 0.8654, recall: 0.8654, f1: 0.8654, support: 52 },
+  { code: "akiec", name: "Actinic keratosis", precision: 0.6176, recall: 0.6562, f1: 0.6364, support: 32 },
+  { code: "vasc", name: "Vascular lesion", precision: 1.0, recall: 0.9286, f1: 0.963, support: 14 },
+  { code: "df", name: "Dermatofibroma", precision: 0.7333, recall: 1.0, f1: 0.8462, support: 11 },
+];
+
+/** Display order for the confusion matrix: most common class first. */
+export const CLASS_ORDER = ["nv", "mel", "bkl", "bcc", "akiec", "vasc", "df"] as const;
+
+/**
+ * Hybrid confusion matrix as raw counts, rows = true class, columns =
+ * predicted class, in display order (nv, mel, bkl, bcc, akiec, vasc,
+ * df). Taken from phase2/outputs/hybrid_eval.json (alphabetical there)
+ * and reordered here.
+ */
+export const CONFUSION_COUNTS: number[][] = [
+  [602, 51, 13, 3, 0, 0, 2], // true nv (671)
+  [17, 80, 9, 1, 4, 1, 0], // true mel (112)
+  [7, 7, 89, 1, 6, 0, 0], // true bkl (110)
+  [2, 0, 2, 45, 3, 0, 0], // true bcc (52)
+  [2, 3, 3, 2, 21, 0, 1], // true akiec (32)
+  [0, 1, 0, 0, 0, 13, 0], // true vasc (14)
+  [0, 0, 0, 0, 0, 0, 11], // true df (11)
 ];
 
 /**
  * Confusion matrix, rows = true class, columns = predicted class,
- * as fractions of each row (rows sum to 1). Diagonal dominance shows
- * the model usually gets it right; off-diagonal mass sits between
- * visually similar classes (melanoma ↔ nevus, keratoses ↔ each other).
+ * as fractions of each row (rows sum to 1). Derived from the counts
+ * above so the fractions are exact — the diagonal (correct
+ * predictions) dominates every row.
  */
-export const CONFUSION_MATRIX: number[][] = [
-  [0.95, 0.02, 0.02, 0.0, 0.01, 0.0, 0.0],
-  [0.14, 0.74, 0.04, 0.03, 0.03, 0.01, 0.01],
-  [0.05, 0.03, 0.82, 0.03, 0.05, 0.01, 0.01],
-  [0.04, 0.04, 0.05, 0.79, 0.05, 0.02, 0.01],
-  [0.06, 0.03, 0.12, 0.07, 0.66, 0.03, 0.03],
-  [0.02, 0.03, 0.02, 0.02, 0.01, 0.88, 0.02],
-  [0.08, 0.04, 0.07, 0.03, 0.06, 0.04, 0.68],
-];
-
-export const CLASS_ORDER = ["nv", "mel", "bkl", "bcc", "akiec", "vasc", "df"] as const;
+export const CONFUSION_MATRIX: number[][] = CONFUSION_COUNTS.map((row) => {
+  const total = row.reduce((s, v) => s + v, 0);
+  return row.map((v) => v / total);
+});
 
 /** Mean F1 across classes (macro average). */
 export function macroF1(metrics: ClassMetric[]): number {
   if (metrics.length === 0) return 0;
   return metrics.reduce((sum, m) => sum + m.f1, 0) / metrics.length;
+}
+
+/** Points above the majority-class baseline (percentage points). */
+export function improvementOverBaseline(): number {
+  return Math.round((BEST_MODEL.testAccuracy - MAJORITY_BASELINE) * 1000) / 10;
 }

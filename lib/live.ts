@@ -1,0 +1,142 @@
+/**
+ * Live-model client — calls the real Flask backend (backend/app.py).
+ *
+ * The backend runs the trained PyTorch models: four image-only models
+ * (ResNet-50, ResNet-18, VGG16, InceptionV3) plus the hybrid
+ * image+patient-data model. It is a separate process — start it first:
+ *
+ *   cd backend && python app.py        # → http://127.0.0.1:5000
+ *
+ * The base URL comes from NEXT_PUBLIC_API_URL (default
+ * http://127.0.0.1:5000). If the backend is not running, fetch throws
+ * and the Analyse page shows the "not connected" message with the
+ * command to start it — it never invents a live result.
+ */
+
+import type { ClassProbability } from "./inference";
+import { LESION_CLASSES } from "./classes";
+
+/** Lesion sites the hybrid model's metadata encoder knows, in the
+ *  order the encoder was fitted on (from phase2/common.py). A site
+ *  outside this list is encoded as "unknown" by the backend. */
+export const LESION_SITES = [
+  "abdomen",
+  "acral",
+  "back",
+  "chest",
+  "ear",
+  "face",
+  "foot",
+  "genital",
+  "hand",
+  "lower extremity",
+  "neck",
+  "scalp",
+  "trunk",
+  "unknown",
+  "upper extremity",
+] as const;
+
+export type LesionSite = (typeof LESION_SITES)[number];
+
+export interface PatientInfo {
+  /** Age in years. */
+  age: number;
+  sex: "female" | "male";
+  site: LesionSite;
+}
+
+export interface LiveComparison {
+  model: string;
+  label: string;
+  code: string;
+  /** Confidence in percent (0–100). */
+  confidence: number;
+  /** Measured test accuracy in percent (n = 1,002), from the rebuild. */
+  test_accuracy: number;
+}
+
+export interface LiveHybrid {
+  model: string;
+  label: string;
+  code: string;
+  /** Confidence in percent (0–100). */
+  confidence: number;
+  /** Measured test accuracy in percent (n = 1,002). */
+  test_accuracy: number | null;
+  note: string;
+}
+
+export interface LiveResult {
+  /** Top prediction from ResNet-50 (the main model). */
+  main: { model: string; label: string; code: string; confidence: number };
+  /** All 7 class probabilities for ResNet-50, highest first, in percent. */
+  probabilities: { name: string; code: string; pct: number }[];
+  /** One entry per image-only model, each with its measured test accuracy. */
+  comparison: LiveComparison[];
+  /** Uploaded photo as a data URI. */
+  original_uri: string;
+  /** Grad-CAM heatmap overlay (ResNet-50) as a data URI. */
+  overlay_uri: string;
+  /** Hybrid prediction, or null when patient info was missing/unavailable. */
+  hybrid: LiveHybrid | null;
+  hybrid_note: string | null;
+  disclaimer: string;
+}
+
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:5000";
+
+/** Error thrown when the live backend cannot be reached at all. */
+export class BackendUnreachableError extends Error {
+  constructor() {
+    super(
+      "Live backend not connected — start it with: cd backend && python app.py (then open http://127.0.0.1:5000).",
+    );
+    this.name = "BackendUnreachableError";
+  }
+}
+
+/**
+ * Send one photo (and optional patient info) to the live backend.
+ * Returns the real predictions. Throws BackendUnreachableError when
+ * the backend is down, or Error with the API's message on a 400.
+ */
+export async function predictLive(
+  photo: File,
+  patient: PatientInfo | null,
+): Promise<LiveResult> {
+  const form = new FormData();
+  form.append("photo", photo);
+  if (patient) {
+    form.append("age", String(patient.age));
+    form.append("sex", patient.sex);
+    form.append("site", patient.site);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/predict`, {
+      method: "POST",
+      body: form,
+    });
+  } catch {
+    throw new BackendUnreachableError();
+  }
+  const data = (await res.json()) as LiveResult & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error ?? `Backend error (HTTP ${res.status}).`);
+  }
+  return data;
+}
+
+/** Convert the API's percent probabilities into the app's 0–1 format. */
+export function liveProbabilities(result: LiveResult): ClassProbability[] {
+  const colorFor = (code: string) =>
+    LESION_CLASSES.find((c) => c.code === code)?.color ?? "#64748b";
+  return result.probabilities.map((p) => ({
+    code: p.code,
+    name: p.name,
+    probability: p.pct / 100,
+    color: colorFor(p.code),
+  }));
+}
