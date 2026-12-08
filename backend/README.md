@@ -1,6 +1,6 @@
-# DermaLens backend — real-model API (Flask + PyTorch)
+# DermTrace backend — real-model API (Flask + PyTorch)
 
-This folder is the backend for the DermaLens Next.js frontend. It runs the
+This folder is the backend for the DermTrace Next.js frontend. It runs the
 **real trained models** from Ehsan's MSc rebuild — nothing here is simulated.
 Upload a lesion photo and it returns real predictions, real Grad-CAM heatmaps
 and the hybrid image+patient-data result.

@@ -50,7 +50,7 @@ export default function Home() {
             Skin lesion classification, <span className="text-teal-600">explained by the model itself.</span>
           </h1>
           <p className="max-w-xl text-lg leading-relaxed text-slate-600">
-            DermaLens presents my MSc research: a convolutional neural network trained on the
+            DermTrace presents my MSc research: a convolutional neural network trained on the
             HAM10000 dataset to classify seven types of skin lesion — with Grad-CAM heatmaps so
             every prediction can be inspected, not just trusted.
           </p>

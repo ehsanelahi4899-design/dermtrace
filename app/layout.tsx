@@ -10,7 +10,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "DermaLens — Skin Lesion Classifier | MSc Project Demo",
+  title: "DermTrace — Skin Lesion Classifier | MSc Project Demo",
   description:
     "Interactive portfolio demo of an MSc thesis project: skin lesion classification on the HAM10000 dataset with a CNN in TensorFlow and Grad-CAM explainability. Simulated inference — not a medical diagnosis.",
 };
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-            <Link href="/" className="flex items-center gap-2.5" aria-label="DermaLens home">
+            <Link href="/" className="flex items-center gap-2.5" aria-label="DermTrace home">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-lg font-bold text-white" aria-hidden="true">
                 ◉
               </span>
@@ -59,7 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto w-full max-w-6xl space-y-3 px-4 py-6 sm:px-6">
             <Disclaimer compact />
             <p className="text-xs leading-relaxed text-slate-500">
-              DermaLens is a portfolio demo by Ehsan Elahi, presenting his MSc thesis — skin disease
+              DermTrace is a portfolio demo by Ehsan Elahi, presenting his MSc thesis — skin disease
               prediction and classification with deep learning on the HAM10000 dataset (Ulster
               University, Distinction). The thesis model was built with TensorFlow/Keras in Python;
               this web app is a TypeScript/Next.js demo with simulated inference. It is not a medical

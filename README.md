@@ -1,4 +1,4 @@
-# DermaLens — Skin Lesion Classifier
+# DermTrace — Skin Lesion Classifier
 
 An interactive app presenting my MSc research: **skin disease prediction and
 classification using deep learning on the HAM10000 dataset**. The Analyse page
@@ -40,7 +40,7 @@ My MSc thesis (MSc Computer Science, Data Science — Ulster University,
 (10,015 dermatoscopic images, 7 lesion classes) to classify skin lesions,
 with Grad-CAM heatmaps so every prediction could be inspected.
 
-DermaLens is the interactive companion to that research, rebuilt as a modern
+DermTrace is the interactive companion to that research, rebuilt as a modern
 web app. It presents the research as a product you can try: analyse an image
 with the real models, explore the dataset, inspect the measured training
 results, and see real Grad-CAM heatmaps.
