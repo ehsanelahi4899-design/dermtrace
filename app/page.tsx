@@ -76,7 +76,7 @@ export default function Home() {
           </div>
           <div className="absolute bottom-4 left-4 rounded-xl bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Best measured result</p>
-            <p className="text-sm font-bold text-slate-900">Hybrid model · 84.9% test accuracy</p>
+            <p className="text-sm font-bold text-slate-900">Hybrid model · 85.9% test accuracy</p>
             <p className="text-xs text-slate-500">Measured on 1,002 held-out images — see the Model page</p>
           </div>
           <p className="mt-2 text-xs text-slate-500">
@@ -122,8 +122,9 @@ export default function Home() {
           <p>
             The thesis reported <strong className="text-slate-900">89% validation accuracy</strong>.
             Rebuilding the work from scratch in PyTorch — after the original data was lost —
-            measured <strong className="text-slate-900">84.9% test accuracy</strong> for the
-            hybrid model (image plus patient information: age, sex, lesion site) and{" "}
+            measured <strong className="text-slate-900">85.9% test accuracy</strong> for the
+            hybrid model (image plus patient information: age, sex, lesion site; layer4
+            unfrozen) and{" "}
             <strong className="text-slate-900">84.6%</strong> for the best image-only model,
             ResNet-50, on 1,002 held-out test images. The 89% headline was not reproduced, and
             this site says so plainly: the measured numbers are the ones that count. Just as
