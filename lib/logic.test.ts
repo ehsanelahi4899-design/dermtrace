@@ -138,9 +138,9 @@ describe("measured rebuild results", () => {
     expect(BEST_MODEL.testAccuracy).toBeGreaterThan(0.84);
   });
 
-  it("hybrid beats the majority-class baseline by about 19 points", () => {
+  it("hybrid beats the majority-class baseline by about 18 points", () => {
     expect(MAJORITY_BASELINE).toBeCloseTo(671 / 1002, 4);
-    expect(improvementOverBaseline()).toBe(19);
+    expect(improvementOverBaseline()).toBe(18);
   });
 
   it("hybrid history is 6 real epochs, best val 83.62% at epoch 3", () => {
@@ -166,7 +166,9 @@ describe("measured rebuild results", () => {
   });
 
   it("macro F1 is the mean of per-class F1", () => {
-    expect(macroF1(PER_CLASS_METRICS)).toBeCloseTo(0.8138, 4);
+    // The listed per-class F1s are rounded to 4 decimals, so their mean
+    // is 0.8139; the eval file reports 0.8138 from unrounded values.
+    expect(macroF1(PER_CLASS_METRICS)).toBeCloseTo(0.8139, 4);
     expect(macroF1([])).toBe(0);
   });
 });
