@@ -13,7 +13,7 @@ and the hybrid image+patient-data result.
 
 | Model | Test accuracy | Best val | Macro F1 |
 | --- | --- | --- | --- |
-| Hybrid (image + age/sex/site) | **84.9%** | 83.6% | 0.814 |
+| Hybrid (image + age/sex/site) | **85.9%** | 86.8% | 0.799 |
 | ResNet-50 | 84.6% | 84.6% | 0.798 |
 | ResNet-18 | 83.2% | 83.7% | 0.786 |
 | VGG16 | 75.0% | 72.5% | 0.654 |
@@ -21,7 +21,8 @@ and the hybrid image+patient-data result.
 
 Honest note: the original MSc thesis reported 89% validation accuracy. The
 rebuild from scratch (PyTorch, HAM10000 only — the original DermNet images
-and symptom data were lost) measured 84.9% for the hybrid and 84.6% for the
+and symptom data were lost) measured 85.9% for the hybrid (layer4-unfrozen
+run) and 84.6% for the
 best image-only model on the held-out test set. Those are the numbers this
 API reports; 89% is not claimed as a measured result.
 
@@ -36,11 +37,11 @@ backend/checkpoints/resnet50_best.pt     (91 MB)
 backend/checkpoints/resnet18_best.pt     (43 MB)
 backend/checkpoints/vgg16_best.pt        (513 MB)
 backend/checkpoints/inception_v3_best.pt (97 MB)
-backend/phase2/outputs/hybrid_best.pt    (45 MB)
-backend/phase2/outputs/hybrid_eval.json  (small — comes with the checkpoint)
+backend/phase2/outputs/hybrid_unfreeze_best.pt    (45 MB)
+backend/phase2/outputs/hybrid_unfreeze_eval.json  (small — comes with the checkpoint)
 ```
 
-`hybrid_best.pt` without a matching `hybrid_eval.json` showing at least 500
+`hybrid_unfreeze_best.pt` without a matching `hybrid_unfreeze_eval.json` showing at least 500
 test images is treated as untrained: the hybrid result is then reported as
 unavailable instead of guessing. (A 1-epoch smoke-test checkpoint exists from
 7 Dec 2026 — the API refuses it on purpose.)
@@ -105,8 +106,8 @@ backend/
   app.py               Flask app: HTML page + POST /api/predict (commented step by step)
   templates/index.html Simple upload form + side-by-side results page
   phase2/common.py     Metadata encoder, datasets, checkpoint loading (hybrid)
-  phase2/hybrid_model.py  HybridNet (frozen ResNet-18 + metadata MLP)
+  phase2/hybrid_model.py  HybridNet (ResNet-18 + metadata MLP)
   requirements.txt     Exact Python package versions
   checkpoints/         Model files — download, not committed
-  phase2/outputs/      hybrid_best.pt + hybrid_eval.json — download, not committed
+  phase2/outputs/      hybrid_unfreeze_best.pt + hybrid_unfreeze_eval.json — download, not committed
 ```

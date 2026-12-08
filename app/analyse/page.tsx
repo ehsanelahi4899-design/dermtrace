@@ -530,7 +530,7 @@ export default function AnalysePage() {
                           </span>
                         </p>
                         <p className="mt-1 text-sm text-slate-600">
-                          {liveResult.hybrid.note} Live hybrid model (frozen backbone).
+                          {liveResult.hybrid.note} Live hybrid model (layer4 unfrozen).
                         </p>
                       </div>
                     ) : (

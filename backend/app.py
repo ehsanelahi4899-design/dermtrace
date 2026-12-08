@@ -108,10 +108,14 @@ ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png"}
 
 # Step 7b: the hybrid model (image + patient data) — Phase 2.
 #   Paths point at the hybrid checkpoint and its evaluation file.
+#   The LIVE hybrid is the layer4-unfrozen run (test 85.9%, best val
+#   86.8%) — the best model of the rebuild. The frozen run's files
+#   (hybrid_best.pt / hybrid_eval.json, test 84.9%) stay on disk as a
+#   fallback but are no longer served.
 #   The hybrid is loaded lazily (see load_hybrid) because it is only
 #   needed when a photo comes with patient information.
-HYBRID_CKPT = ROOT / "phase2" / "outputs" / "hybrid_best.pt"
-HYBRID_EVAL = ROOT / "phase2" / "outputs" / "hybrid_eval.json"
+HYBRID_CKPT = ROOT / "phase2" / "outputs" / "hybrid_unfreeze_best.pt"
+HYBRID_EVAL = ROOT / "phase2" / "outputs" / "hybrid_unfreeze_eval.json"
 # Measured test accuracies in percent (n = 1,002 test images) for the
 # API comparison. These are real results from the rebuild — never edit
 # them to a target number.
@@ -266,13 +270,17 @@ def load_hybrid():
         encoder = MetadataEncoder.from_dict(saved["encoder"])
         backbone, feat_dim = load_backbone(
             "resnet18", ROOT / "checkpoints" / "resnet18_best.pt", DEVICE)
+        # Build the model to match the checkpoint: it records whether
+        # layer4 was unfrozen during training ("unfreeze": True for the
+        # live unfreeze run). For inference this only affects
+        # requires_grad, but matching it keeps the build honest.
         model = HybridNet(backbone, feat_dim, encoder.dim(),
-                          freeze_backbone=True).to(DEVICE)
+                          freeze_backbone=not saved.get("unfreeze", False)).to(DEVICE)
         model.load_state_dict(saved["state_dict"])
         model.eval()
         _HYBRID["model"] = model
         _HYBRID["encoder"] = encoder
-        print("loaded hybrid model from hybrid_best.pt")
+        print(f"loaded hybrid model from {HYBRID_CKPT.name}")
     except Exception as e:  # noqa: BLE001 — any load failure = unavailable
         print(f"WARNING: hybrid model could not be loaded ({e})")
     return _HYBRID["model"], _HYBRID["encoder"]
