@@ -44,3 +44,4 @@ next-env.d.ts
 # separately (see backend/README.md); never commit them.
 /backend/checkpoints/*.pt
 /backend/phase2/outputs/*.pt
+__pycache__/
