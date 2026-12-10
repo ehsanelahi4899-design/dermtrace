@@ -31,6 +31,15 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error("Could not read the file."));
+    reader.readAsDataURL(file);
+  });
+}
+
 type Source =
   | { kind: "sample"; sample: SampleImageDef }
   | { kind: "upload"; dataUrl: string; name: string; seed: string; file: File };
@@ -143,13 +152,17 @@ export default function AnalysePage() {
         setError("That image is over 8 MB — please choose a smaller one.");
         return;
       }
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(new Error("Could not read the file."));
-        reader.readAsDataURL(file);
-      });
-      const seed = await seedForUpload(dataUrl);
+      let dataUrl: string;
+      let seed: string;
+      try {
+        dataUrl = await readFileAsDataUrl(file);
+        seed = await seedForUpload(dataUrl);
+      } catch {
+        // A corrupt or undecodable image used to reject here with no
+        // feedback — the upload silently failed. Tell the user instead.
+        setError("Could not read that image — please try another file.");
+        return;
+      }
       setSource({ kind: "upload", dataUrl, name: file.name, seed, file });
       setResult(null);
       setLiveResult(null);
