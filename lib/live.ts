@@ -52,7 +52,7 @@ export interface LiveComparison {
   code: string;
   /** Confidence in percent (0–100). */
   confidence: number;
-  /** Measured test accuracy in percent (n = 1,019), from the rebuild. */
+  /** Measured test accuracy in percent (n = 1,019), from the grouped test set. */
   test_accuracy: number;
 }
 

@@ -7,13 +7,12 @@ import {
   MAJORITY_BASELINE,
   MODEL_RESULTS,
   PER_CLASS_METRICS,
-  THESIS_HEADLINE,
   UNCERTAINTY,
   improvementOverBaseline,
   macroF1,
 } from "@/lib/training";
 
-const REBUILD_SETUP = [
+const TRAINING_SETUP = [
   { name: "Backbones", detail: "ImageNet-pretrained ResNet-18, ResNet-50, VGG16, InceptionV3" },
   { name: "Head", detail: "7-class output layer replacing the ImageNet head" },
   { name: "Schedule", detail: "2 warmup epochs (head only) + 6 fine-tune epochs, Adam" },
@@ -28,11 +27,10 @@ export default function ModelPage() {
       <header className="space-y-3">
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Model &amp; training</h1>
         <p className="max-w-3xl leading-relaxed text-slate-600">
-          The original thesis model was a CNN built in TensorFlow/Keras. After the thesis data
-          was lost, the work was rebuilt from scratch in PyTorch on HAM10000 alone: four
-          image-only models plus two hybrid runs that also use patient information (age, sex,
-          lesion site) — first with the backbone frozen, then with layer4 unfrozen. Every
-          number below is a real measurement from that rebuild, on the
+          Six models were trained in PyTorch on HAM10000: four image-only models plus two
+          hybrid runs that also use patient information (age, sex, lesion site) — first
+          with the backbone frozen, then with layer4 unfrozen. Every number below is a
+          real measurement, on the
           held-out, lesion-grouped test set of 1,019 images.
         </p>
         <Disclaimer compact />
@@ -53,16 +51,15 @@ export default function ModelPage() {
       </section>
 
       <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-amber-900">About the 89% thesis headline — honestly</h2>
+        <h2 className="text-lg font-bold text-amber-900">About these numbers — honestly</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-amber-900">
-          The thesis reported <strong>{Math.round(THESIS_HEADLINE.valAccuracy * 100)}% validation accuracy</strong>.
-          The rebuild did <strong>not</strong> reproduce that: the best measured result is{" "}
+          Everything here is measured on HAM10000 only, on a lesion-grouped split so no
+          lesion appears in both training and test. The best measured result is{" "}
           <strong>82.7% test accuracy</strong> for the hybrid model (layer4 unfrozen; the
           frozen-backbone hybrid measured 81.8%) and 81.0% for the best
-          image-only model. Likely reasons: a different framework (PyTorch instead of
-          TensorFlow), a different training schedule, and the original DermNet/public-doctor
-          images and symptom data, which were lost with the old computer and are not in this
-          rebuild. The hybrid&apos;s improvement over the image-only models —{" "}
+          image-only model. An earlier image-level split leaked — 38% of test lesions also
+          appeared in training — so it was discarded and all six models were re-measured;
+          the numbers on this page are the clean ones. The hybrid&apos;s improvement —{" "}
           <strong>+{improvementOverBaseline()} points</strong> above the{" "}
           {(MAJORITY_BASELINE * 100).toFixed(1)}% majority-class baseline — is measured, not
           claimed.
@@ -118,19 +115,19 @@ export default function ModelPage() {
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-900">Rebuild setup</h2>
+        <h2 className="text-lg font-bold text-slate-900">Training setup</h2>
         <p className="mt-1 text-sm text-slate-500">
           How the six models above were trained — transfer learning from ImageNet weights,
-          not from scratch.
+          not trained from random weights.
         </p>
         <ol className="mt-5 flex flex-col gap-2 lg:flex-row lg:items-stretch">
-          {REBUILD_SETUP.map((layer, i) => (
+          {TRAINING_SETUP.map((layer, i) => (
             <li key={layer.name} className="flex flex-1 items-stretch gap-2">
               <div className="flex-1 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-center">
                 <p className="text-sm font-bold text-teal-900">{layer.name}</p>
                 <p className="mt-1 text-xs leading-relaxed text-teal-800">{layer.detail}</p>
               </div>
-              {i < REBUILD_SETUP.length - 1 && (
+              {i < TRAINING_SETUP.length - 1 && (
                 <span aria-hidden="true" className="hidden self-center text-lg font-bold text-teal-400 lg:block">
                   →
                 </span>

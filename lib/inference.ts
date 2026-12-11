@@ -1,9 +1,9 @@
 /**
- * Demo inference — a clearly-labelled SIMULATION of the thesis model's
+ * Demo inference — a clearly-labelled SIMULATION of the trained model's
  * behaviour, for portfolio purposes only.
  *
- * The real thesis model was a convolutional neural network trained in
- * TensorFlow on the HAM10000 dataset. That trained model is NOT bundled
+ * The real models are convolutional neural networks trained in
+ * PyTorch on the HAM10000 dataset. They are NOT bundled
  * here: shipping a real medical model in a portfolio demo would be
  * irresponsible, and a browser demo cannot reproduce the training
  * pipeline. Instead, `demoInference` deterministically derives a
@@ -91,7 +91,7 @@ export function softmax(logits: number[]): number[] {
  * return identical results; different seeds give different (but
  * plausible) distributions. The top class is deliberately given a
  * confident-but-not-certain score (0.55–0.92), mirroring how the
- * thesis model behaved on clear examples.
+ * trained model behaved on clear examples.
  */
 export function demoInference(seedInput: string): DemoResult {
   const seed = hashString(seedInput);

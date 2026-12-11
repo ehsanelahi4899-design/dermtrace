@@ -1,4 +1,4 @@
-"""Shared helpers for Phase 2 of the MSc skin-lesion rebuild.
+"""Shared helpers for Phase 2 of the HAM10000 skin-lesion models.
 
 Phase 2 adds the novelty work on top of the four base image-only models:
 a hybrid image + metadata classifier, Grad-CAM explainability, fairness
@@ -6,7 +6,7 @@ breakdowns and confidence / uncertainty checks.
 
 Everything here is read-only with respect to the running training job:
 it reads the split CSVs, the finished checkpoints and the results files
-under ~/workspace/msc-rebuild/, and writes only into phase2/outputs/.
+and writes only into phase2/outputs/.
 
 Conventions (same as train.py in the parent folder):
 - 7 classes, in this order: akiec, bcc, bkl, df, mel, nv, vasc.
@@ -38,12 +38,12 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
 # Step 2: folders.
-#   PHASE2 is this file's folder; ROOT is the rebuild folder above it.
+#   PHASE2 is this file's folder; ROOT is the folder above it.
 #   OUT is where every Phase 2 output goes (predictions, reports,
 #   Grad-CAM images) — nothing here ever writes into the training
 #   folders, so Phase 2 cannot disturb a running training job.
 PHASE2 = Path(__file__).resolve().parent
-ROOT = PHASE2.parent                      # ~/workspace/msc-rebuild/
+ROOT = PHASE2.parent
 DATA = ROOT / "data"
 CKPT = ROOT / "checkpoints"
 RESULTS = ROOT / "results"
@@ -155,7 +155,7 @@ class MetadataEncoder:
 
     @classmethod
     def from_dict(cls, d):
-        """Rebuild an encoder from a saved dict (no re-fitting)."""
+        """Restore an encoder from a saved dict (no re-fitting)."""
         enc = cls()
         enc.age_median = float(d["age_median"])
         enc.loc_values = list(d["loc_values"])

@@ -21,7 +21,7 @@ const STEPS = [
 ];
 
 /**
- * Real Grad-CAM figures from the rebuild. Each image has three panels:
+ * Real Grad-CAM figures from the trained models. Each image has three panels:
  * original photo | heatmap | overlay. The Phase 2 images are one per
  * class (ResNet-18 backbone); the ResNet-50 ones are test-set examples
  * the model got right and wrong.
@@ -90,7 +90,7 @@ export default function GradCamPage() {
       </header>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-900">Real Grad-CAM examples from the rebuild</h2>
+        <h2 className="text-lg font-bold text-slate-900">Real Grad-CAM examples from the trained models</h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">
           These heatmaps are real: computed from the gradients of the trained ResNet-18 and
           ResNet-50 models on test-set images. Each figure has three panels — original photo,

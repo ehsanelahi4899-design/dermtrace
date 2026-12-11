@@ -12,7 +12,7 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   title: "DermTrace — Skin Lesion Classifier | MSc Project Demo",
   description:
-    "Interactive portfolio demo of an MSc thesis project: skin lesion classification on the HAM10000 dataset with a CNN in TensorFlow and Grad-CAM explainability. Simulated inference — not a medical diagnosis.",
+    "Skin lesion classification on the HAM10000 dataset with PyTorch CNNs and Grad-CAM explainability, by Ehsan Elahi (MSc Data Science, Ulster University London, Distinction). Research demo — not a medical diagnosis.",
 };
 
 const NAV = [
@@ -59,10 +59,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto w-full max-w-6xl space-y-3 px-4 py-6 sm:px-6">
             <Disclaimer compact />
             <p className="text-xs leading-relaxed text-slate-500">
-              DermTrace is a portfolio demo by Ehsan Elahi, presenting his MSc thesis — skin disease
-              prediction and classification with deep learning on the HAM10000 dataset (Ulster
-              University, Distinction). The thesis model was built with TensorFlow/Keras in Python;
-              this web app is a TypeScript/Next.js demo with simulated inference. It is not a medical
+              DermTrace is by Ehsan Elahi (MSc Data Science, Ulster University London,
+              Distinction, 2025) — skin lesion classification with deep learning on the
+              HAM10000 dataset. The models are PyTorch CNNs served by a Flask backend; this
+              web app is TypeScript/Next.js. It is not a medical
               device and must not be used for diagnosis. If you are worried about a skin lesion, see
               a clinician.
             </p>

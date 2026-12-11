@@ -197,7 +197,7 @@ export default function AnalysePage() {
         <p className="max-w-3xl leading-relaxed text-slate-600">
           Upload a skin image and run it through the real trained models (live backend), or try
           the labelled demo simulation when the backend is not running. The live models are the
-          rebuild&apos;s ResNet-50, ResNet-18, VGG16 and InceptionV3, plus the hybrid model when
+          trained ResNet-50, ResNet-18, VGG16 and InceptionV3, plus the hybrid model when
           you add patient information.
         </p>
         <Disclaimer />

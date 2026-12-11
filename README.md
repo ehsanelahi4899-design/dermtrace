@@ -13,11 +13,10 @@ clearly-labelled demo simulation when the backend is not running.
 
 ## Measured results — the honest numbers
 
-The original thesis (TensorFlow/Keras) reported **89% validation accuracy**.
-After the thesis data was lost, the work was rebuilt from scratch in PyTorch
-on HAM10000 alone. An earlier image-level split leaked (38% of test lesions
-also appeared in training), so it was discarded and everything re-measured
-on a clean lesion-grouped split. The rebuild measured, on the held-out
+The models were trained in PyTorch on HAM10000. A first image-level split
+was checked and found to leak (38% of test lesions also appeared in
+training), so it was discarded and everything re-measured on a clean
+lesion-grouped split. The models measured, on the held-out
 grouped test set of 1,019 images:
 
 | Model | Test accuracy | Best val | Macro F1 |
@@ -29,21 +28,18 @@ grouped test set of 1,019 images:
 | InceptionV3 | 72.6% | 74.0% | 0.576 |
 | VGG16 | 67.0% | 68.8% | 0.471 |
 
-The 89% thesis headline was **not** reproduced — it is reported here only as
-the original claim, never as a measured result of the rebuild. The hybrid
-model (ResNet-18 backbone + a small metadata network over age, sex and
-lesion site) is the first step toward the thesis's original image+symptoms
-hybrid; the symptom data was lost, so HAM10000 patient data stands in for it.
+The hybrid
+model joins a ResNet-18 image backbone with a small metadata network over
+age, sex and lesion site.
 
 ## What it is
 
-My MSc thesis (MSc Computer Science, Data Science — Ulster University,
-**Distinction**) trained a convolutional neural network on the
+This research trains convolutional neural networks on the
 [HAM10000 dataset](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/DBW86T)
 (10,015 dermatoscopic images, 7 lesion classes) to classify skin lesions,
 with Grad-CAM heatmaps so every prediction could be inspected.
 
-DermTrace is the interactive companion to that research, rebuilt as a modern
+DermTrace is the interactive companion to that research, a modern
 web app. It presents the research as a product you can try: analyse an image
 with the real models, explore the dataset, inspect the measured training
 results, and see real Grad-CAM heatmaps.
@@ -60,11 +56,11 @@ results, and see real Grad-CAM heatmaps.
   bar and donut charts, plain-English class cards, and the real 80/10/10
   lesion-grouped train/validation/test split (7,989 / 1,007 / 1,019).
 - **Model & training dashboard** — the measured results table for all six
-  models, the rebuild setup, the hybrid model's real per-epoch accuracy/loss
+  models, the training setup, the hybrid model's real per-epoch accuracy/loss
   curves, per-class precision/recall/F1, and the real confusion matrix — plus
-  an honest note about the 89% thesis headline.
+  an honest note about how the numbers were measured.
 - **Grad-CAM explainer** — what Grad-CAM is, how the heatmap is produced,
-  and **real** Grad-CAM figures from the rebuild (three-panel original /
+  and **real** Grad-CAM figures from the trained models (three-panel original /
   heatmap / overlay), including examples the model got wrong.
 
 ## Live models vs demo simulation
@@ -85,7 +81,7 @@ simulation — not a real model result" everywhere a simulated result appears.
 The sample images are procedural SVG placeholders (abstract skin-toned shapes),
 not photographs of real lesions. No medical imagery is downloaded or bundled,
 except the real Grad-CAM figures in `public/gradcam/` (three-panel figures
-from the rebuild's test set).
+from the grouped test set).
 
 ## Stack
 
@@ -125,7 +121,7 @@ app/
   page.tsx           Home — research summary and feature links
   analyse/page.tsx   The analyser — live models or demo simulation
   dataset/page.tsx   HAM10000 explorer (real counts, 80/10/10 split)
-  model/page.tsx     Measured results, rebuild setup, curves, confusion matrix
+  model/page.tsx     Measured results, training setup, curves, confusion matrix
   grad-cam/page.tsx  Grad-CAM explainer with real heatmap figures
 components/
   GradCamOverlay.tsx Canvas heatmap overlay (demo mode)
@@ -137,7 +133,7 @@ lib/
   classes.ts         HAM10000 classes, counts and the 80/10/10 split
   inference.ts       demoInference — the labelled demo simulation
   live.ts            Live-backend client (POST /api/predict) + site list
-  training.ts        Measured rebuild results (real numbers only)
+  training.ts        Measured results (real numbers only)
   samples.ts         Built-in procedural sample definitions
   logic.test.ts      Vitest tests (normalisation, stats, determinism, results)
 backend/
@@ -146,18 +142,18 @@ backend/
   phase2/            Hybrid model code (common.py, hybrid_model.py)
   requirements.txt   Python package versions
   README.md          Backend setup, checkpoints, API contract
-public/gradcam/      Real Grad-CAM figures from the rebuild
+public/gradcam/      Real Grad-CAM figures from the trained models
 ```
 
 ## Author
 
-**Ehsan Elahi** — MSc Computer Science (Data Science), Ulster University.
-Lead Full-Stack Engineer (React / Next.js / TypeScript). Rebuild stack: Python,
+**Ehsan Elahi** — MSc Data Science, Ulster University London (Distinction, 2025).
+Lead Full-Stack Engineer (React / Next.js / TypeScript). Stack: Python,
 PyTorch, NumPy, Pandas, Flask; frontend Next.js / TypeScript / Tailwind.
 
 ## Licence
 
 Portfolio project — free to read and learn from. The HAM10000 dataset is
 published under its own terms (Tschandl, Rosendahl & Kittler, 2018); only its
-published aggregate statistics and the rebuild's own Grad-CAM figures are
+published aggregate statistics and the models' own Grad-CAM figures are
 reproduced here.

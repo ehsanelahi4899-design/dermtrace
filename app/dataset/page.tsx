@@ -17,7 +17,7 @@ export default function DatasetPage() {
         <p className="max-w-3xl leading-relaxed text-slate-600">
           HAM10000 (Human Against Machine with 10,000 training images) is a public dataset of
           dermatoscopic images collected in Austria and Australia, published by Tschandl,
-          Rosendahl &amp; Kittler in 2018. It is the dataset the thesis model was trained and
+          Rosendahl &amp; Kittler in 2018. It is the dataset the models here were trained and
           evaluated on. Every figure below is the real published distribution.
         </p>
         <Disclaimer compact />
@@ -106,7 +106,7 @@ export default function DatasetPage() {
             <h3 className="text-base font-bold text-teal-900">Why the imbalance matters</h3>
             <p className="mt-2 text-sm leading-relaxed text-teal-800">
               A model trained naively on this data can score 67% just by always answering
-              &ldquo;nevus&rdquo;. The thesis used class weighting and augmentation so rare but
+              &ldquo;nevus&rdquo;. Training used class weighting and augmentation so rare but
               dangerous classes — melanoma, with only 1,113 images — were not drowned out. That is
               also why accuracy alone is a poor metric here: per-class recall matters more.
             </p>

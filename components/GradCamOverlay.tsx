@@ -6,7 +6,7 @@ import type { DemoResult } from "@/lib/inference";
 /**
  * Grad-CAM-style heatmap, generated client-side on a canvas.
  *
- * The thesis model used Grad-CAM: gradients of the predicted class are
+ * The models use Grad-CAM: gradients of the predicted class are
  * pooled to weight the final convolutional feature maps, producing a
  * coarse heatmap of "where the model looked". Here the heat is a smooth
  * radial-gradient blob centred on the demo result's focus points and

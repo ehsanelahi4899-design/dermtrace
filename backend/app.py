@@ -110,13 +110,13 @@ ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png"}
 #   Paths point at the hybrid checkpoint and its evaluation file.
 #   The LIVE hybrid is the layer4-unfrozen run on the clean
 #   lesion-grouped split (test 82.7%, best val 81.5%) — the best model
-#   of the rebuild. The frozen grouped run measured 81.8% test.
+#   measured. The frozen grouped run measured 81.8% test.
 #   The hybrid is loaded lazily (see load_hybrid) because it is only
 #   needed when a photo comes with patient information.
 HYBRID_CKPT = ROOT / "phase2" / "outputs" / "hybrid_unfreeze_best.pt"
 HYBRID_EVAL = ROOT / "phase2" / "outputs" / "hybrid_unfreeze_eval.json"
 # Measured test accuracies in percent (n = 1,019 grouped test images) for the
-# API comparison. These are real results from the rebuild — never edit
+# API comparison. These are real measured results — never edit
 # them to a target number.
 TEST_ACCURACY = {
     "resnet50": 81.0,
@@ -459,7 +459,7 @@ def api_predict():
       main          the ResNet-50 prediction {model, label, code, confidence}.
       probabilities the 7 class probabilities for ResNet-50, highest first.
       comparison    the 4 image-only models, each with its measured test
-                    accuracy (real rebuild results, n = 1,019).
+                    accuracy (real measured results, n = 1,019).
       original_uri  the uploaded photo as a data URI.
       overlay_uri   the Grad-CAM heatmap overlay as a data URI.
       hybrid        the hybrid (image + patient data) prediction, or null.

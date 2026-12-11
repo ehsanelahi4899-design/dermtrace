@@ -1,7 +1,7 @@
 # DermTrace backend — real-model API (Flask + PyTorch)
 
 This folder is the backend for the DermTrace Next.js frontend. It runs the
-**real trained models** from Ehsan's MSc rebuild — nothing here is simulated.
+**real trained models** from Ehsan's HAM10000 research — nothing here is simulated.
 Upload a lesion photo and it returns real predictions, real Grad-CAM heatmaps
 and the hybrid image+patient-data result.
 
@@ -20,12 +20,11 @@ and the hybrid image+patient-data result.
 | InceptionV3 | 72.6% | 74.0% | 0.576 |
 | VGG16 | 67.0% | 68.8% | 0.471 |
 
-Honest note: the original MSc thesis reported 89% validation accuracy. The
-rebuild from scratch (PyTorch, HAM10000 only — the original DermNet images
-and symptom data were lost) measured 82.7% for the hybrid (layer4-unfrozen
-run) and 81.0% for the best image-only model on the held-out lesion-grouped
-test set. An earlier image-level split leaked and was discarded. Those are the numbers this
-API reports; 89% is not claimed as a measured result.
+Honest note: the models (PyTorch, HAM10000 only) measured
+82.7% for the hybrid (layer4-unfrozen run) and 81.0% for the best
+image-only model on the held-out lesion-grouped test set. An earlier
+image-level split leaked and was discarded. Those are the numbers this
+API reports.
 
 ## Setup — model files (not in this repo)
 

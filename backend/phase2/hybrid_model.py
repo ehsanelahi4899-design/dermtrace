@@ -1,10 +1,8 @@
 """Hybrid image + metadata skin-lesion classifier (Phase 2).
 
-Ehsan's original MSc model was a hybrid: it used the lesion image AND
-patient information (symptoms). The symptom data was lost with his old
-computer, so this is the honest, reproducible first step toward that
-idea: the image branch plus a metadata branch built from the patient
-information HAM10000 actually ships — age, sex and lesion localisation.
+A hybrid model: the lesion image AND patient information. The image
+branch is joined by a metadata branch built from the patient
+information HAM10000 ships — age, sex and lesion localisation.
 
 Architecture
 ------------
@@ -19,7 +17,7 @@ Architecture
 - Fusion: the 512 image features and the 32 metadata features are
   concatenated and passed through one final layer for the 7 classes.
 
-Usage (run from ~/workspace/msc-rebuild/phase2/)
+Usage (run from the phase2/ folder)
 ------------------------------------------------
 Smoke test (fast, ~1 epoch on 160 training images):
     ../venv/bin/python hybrid_model.py --mode train --limit 160 --epochs 1
@@ -304,7 +302,7 @@ def evaluate_hybrid(args):
               "  ../venv/bin/python hybrid_model.py --mode train")
         return None
     saved = torch.load(ckpt_path, map_location=device)
-    # Step 14: rebuild the metadata encoder from the checkpoint.
+    # Step 14: restore the metadata encoder from the checkpoint.
     #   The encoder was saved alongside the weights at training time, so
     #   evaluation encodes age/sex/site exactly as training did. A plain
     #   state dict (from an older run, without the encoder) falls back to

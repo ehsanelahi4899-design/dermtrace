@@ -1,18 +1,15 @@
 /**
- * Measured rebuild results — real numbers, nothing invented.
+ * Measured results — real numbers, nothing invented.
  *
- * The original MSc project (TensorFlow/Keras) reported 89% validation
- * accuracy. The work was rebuilt from scratch in PyTorch after the
- * original data was lost, on HAM10000 only (the DermNet images and
- * symptom data from the original project are gone).
+ * Models trained in PyTorch on HAM10000 only.
  *
- * The first rebuild split was stratified by image and leaked: 371 of
+ * A first image-level split was checked and found to leak: 371 of
  * 977 distinct test lesions (38%) also appeared in training, because
  * HAM10000 contains several images of the same lesion. That split was
  * discarded and everything was re-measured on a clean lesion-grouped
  * split (StratifiedGroupKFold by lesion_id, seed 42, zero lesion
  * overlap): train 7,989 / val 1,007 / test 1,019 images. On that
- * held-out test set the rebuild measured:
+ * held-out test set the models measured:
  *
  *   Hybrid, layer4 unfrozen (image + age/sex/site)  82.7% test — the best model
  *   Hybrid, frozen backbone (image + age/sex/site)   81.8% test
@@ -21,11 +18,8 @@
  *   InceptionV3                    72.6% test
  *   VGG16                          67.0% test
  *
- * The 89% original headline was NOT reproduced. It is reported here
- * as the original claim, never as a measured result of this rebuild.
- * Source files: msc-rebuild/results_grouped/*_results.json and
- * msc-rebuild/phase2/outputs_grouped/hybrid_eval.json and
- * hybrid_unfreeze_eval.json.
+ * Source files: results_grouped/*_results.json and
+ * phase2/outputs_grouped/hybrid_eval.json and hybrid_unfreeze_eval.json.
  */
 
 export interface ModelResult {
@@ -105,12 +99,6 @@ export const BEST_MODEL = MODEL_RESULTS[0];
 
 /** Majority-class baseline: always answering nevus on the test set. */
 export const MAJORITY_BASELINE = 688 / 1019; // 0.675
-
-/** The original headline, kept only as the original claim. */
-export const THESIS_HEADLINE = {
-  /** Validation accuracy the original MSc project reported (not reproduced). */
-  valAccuracy: 0.89,
-} as const;
 
 export interface EpochPoint {
   epoch: number;

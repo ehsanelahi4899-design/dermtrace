@@ -15,7 +15,6 @@ import {
   MAJORITY_BASELINE,
   MODEL_RESULTS,
   PER_CLASS_METRICS,
-  THESIS_HEADLINE,
   improvementOverBaseline,
   macroF1,
 } from "./training";
@@ -120,7 +119,7 @@ describe("dataset stats", () => {
   });
 });
 
-describe("measured rebuild results", () => {
+describe("measured results", () => {
   it("lists six models with the unfrozen hybrid best", () => {
     expect(MODEL_RESULTS).toHaveLength(6);
     expect(BEST_MODEL.name).toContain("Hybrid");
@@ -131,13 +130,11 @@ describe("measured rebuild results", () => {
     expect(MODEL_RESULTS[2].testAccuracy).toBeCloseTo(0.8096, 4);
   });
 
-  it("never claims the 89% thesis headline as a measured result", () => {
-    // 89% is kept only as the thesis claim, separate from measurements.
-    expect(THESIS_HEADLINE.valAccuracy).toBe(0.89);
+  it("headline is the measured grouped hybrid result", () => {
+    expect(BEST_MODEL.testAccuracy).toBeCloseTo(0.8273, 4);
     for (const m of MODEL_RESULTS) {
-      expect(m.testAccuracy).toBeLessThan(0.89);
+      expect(m.testAccuracy).toBeLessThanOrEqual(BEST_MODEL.testAccuracy);
     }
-    expect(BEST_MODEL.testAccuracy).toBeGreaterThan(0.82);
   });
 
   it("hybrid beats the majority-class baseline by about 15 points", () => {

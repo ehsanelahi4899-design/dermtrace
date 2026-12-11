@@ -44,7 +44,7 @@ export default function Home() {
       <section className="grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="animate-slide-up space-y-5">
           <p className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-            MSc thesis project · Ulster University · Distinction
+            Ehsan Elahi · MSc Data Science, Ulster University London · Distinction
           </p>
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl">
             Skin lesion classification, <span className="text-teal-600">explained by the model itself.</span>
@@ -85,7 +85,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section aria-label="Thesis headline stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="Headline stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {STATS.map((s) => (
           <div key={s.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-3xl font-extrabold text-teal-700">{s.value}</p>
@@ -109,30 +109,29 @@ export default function Home() {
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h2 className="text-xl font-bold text-slate-900">About the thesis</h2>
+        <h2 className="text-xl font-bold text-slate-900">About the research</h2>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-600 sm:text-base">
           <p>
             Early detection is the single biggest factor in skin cancer outcomes, but specialist
             dermatology is scarce and visual diagnosis is hard — even trained clinicians disagree
-            on borderline lesions. My MSc thesis (Computer Science, Data Science, Ulster
-            University, awarded with Distinction) asked whether a deep learning model could help:
+            on borderline lesions. This research asks whether a deep learning model could help:
             a convolutional neural network trained on the HAM10000 dataset of 10,015
             dermatoscopic images, classifying each image into one of seven lesion types.
           </p>
           <p>
-            The thesis reported <strong className="text-slate-900">89% validation accuracy</strong>.
-            Rebuilding the work from scratch in PyTorch — after the original data was lost —
-            measured <strong className="text-slate-900">82.7% test accuracy</strong> for the
+            The models were trained in PyTorch on HAM10000 and measured{" "}
+            <strong className="text-slate-900">82.7% test accuracy</strong> for the
             hybrid model (image plus patient information: age, sex, lesion site; layer4
             unfrozen) and{" "}
             <strong className="text-slate-900">81.0%</strong> for the best image-only model,
-            ResNet-50, on 1,019 held-out test images (lesion-grouped split, so no lesion appears in both training and test). The 89% headline was not reproduced, and
-            this site says so plainly: the measured numbers are the ones that count. Just as
+            ResNet-50, on 1,019 held-out test images (lesion-grouped split, so no lesion
+            appears in both training and test). The measured numbers are the ones that
+            count. Just as
             important, every prediction was paired with a Grad-CAM heatmap, so the model shows
             its working.
           </p>
           <p className="text-sm">
-            This site is the interactive companion to that research — rebuilt as a Next.js +
+            This site is the interactive companion to that research — a Next.js +
             TypeScript app with a real Flask + PyTorch backend. The Analyse page can run the
             live trained models when the backend is running, or a clearly-labelled demo
             simulation when it is not. Neither is a diagnosis.
@@ -142,7 +141,7 @@ export default function Home() {
           {[
             ["Author", "Ehsan Elahi"],
             ["Degree", "MSc Computer Science (Data Science)"],
-            ["Thesis stack", "Python · TensorFlow/Keras · NumPy · Pandas · Docker"],
+            ["Stack", "Python · PyTorch · NumPy · Pandas · Flask"],
           ].map(([term, value]) => (
             <div key={term} className="rounded-xl bg-slate-50 px-4 py-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{term}</dt>

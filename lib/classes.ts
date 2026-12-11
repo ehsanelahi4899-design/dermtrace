@@ -104,7 +104,7 @@ export function classShare(lesionClass: LesionClass): number {
   return (lesionClass.count / TOTAL_IMAGES) * 100;
 }
 
-/** Lesion-grouped train / validation / test split used in the rebuild (seed 42). */
+/** Lesion-grouped train / validation / test split used in training (seed 42). */
 export const SPLIT = {
   trainCount: 7989,
   validationCount: 1007,
