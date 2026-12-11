@@ -21,8 +21,8 @@ Then open http://127.0.0.1:5000 in a browser.
 IMPORTANT — what this is NOT:
   A research demo, NOT a medical diagnosis. The models were trained on
   dermatoscopic (clinic close-up) photos, not phone photos, and even
-  the best model is right ~85% of the time, so it is wrong about
-  1 time in 7. Never use its output as medical advice.
+  the best model is right ~83% of the time, so it is wrong about
+  1 time in 6. Never use its output as medical advice.
 """
 
 # Step 1: imports.
@@ -76,9 +76,9 @@ IMAGENET_STD = [0.229, 0.224, 0.225]
 # Step 5: which models the app uses, and their saved checkpoints.
 #   "size": the square input size the model expects (224x224 for the
 #   three ResNet/VGG models; InceptionV3 takes 299x299).
-#   "main": ResNet-50 is the main model (best image-only model, 84.6%
-#   test accuracy), so it is the one the Grad-CAM heatmap is drawn for.
-#   InceptionV3 was added 8 Dec 2026 after it finished training (73.2%).
+#   "main": ResNet-50 is the main model (best image-only model, 81.0%
+#   grouped test accuracy), so it is the one the Grad-CAM heatmap is
+#   drawn for.
 MODELS = {
     "resnet50": {"size": 224, "label": "ResNet-50",
                  "checkpoint": ROOT / "checkpoints" / "resnet50_best.pt",
@@ -108,22 +108,21 @@ ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png"}
 
 # Step 7b: the hybrid model (image + patient data) — Phase 2.
 #   Paths point at the hybrid checkpoint and its evaluation file.
-#   The LIVE hybrid is the layer4-unfrozen run (test 85.9%, best val
-#   86.8%) — the best model of the rebuild. The frozen run's files
-#   (hybrid_best.pt / hybrid_eval.json, test 84.9%) stay on disk as a
-#   fallback but are no longer served.
+#   The LIVE hybrid is the layer4-unfrozen run on the clean
+#   lesion-grouped split (test 82.7%, best val 81.5%) — the best model
+#   of the rebuild. The frozen grouped run measured 81.8% test.
 #   The hybrid is loaded lazily (see load_hybrid) because it is only
 #   needed when a photo comes with patient information.
 HYBRID_CKPT = ROOT / "phase2" / "outputs" / "hybrid_unfreeze_best.pt"
 HYBRID_EVAL = ROOT / "phase2" / "outputs" / "hybrid_unfreeze_eval.json"
-# Measured test accuracies in percent (n = 1,002 test images) for the
+# Measured test accuracies in percent (n = 1,019 grouped test images) for the
 # API comparison. These are real results from the rebuild — never edit
 # them to a target number.
 TEST_ACCURACY = {
-    "resnet50": 84.6,
-    "resnet18": 83.2,
-    "vgg16": 75.0,
-    "inception_v3": 73.2,
+    "resnet50": 81.0,
+    "resnet18": 78.3,
+    "vgg16": 67.0,
+    "inception_v3": 72.6,
 }
 DISCLAIMER = "Demo / research only — not a medical diagnosis."
 
@@ -460,7 +459,7 @@ def api_predict():
       main          the ResNet-50 prediction {model, label, code, confidence}.
       probabilities the 7 class probabilities for ResNet-50, highest first.
       comparison    the 4 image-only models, each with its measured test
-                    accuracy (real rebuild results, n = 1,002).
+                    accuracy (real rebuild results, n = 1,019).
       original_uri  the uploaded photo as a data URI.
       overlay_uri   the Grad-CAM heatmap overlay as a data URI.
       hybrid        the hybrid (image + patient data) prediction, or null.
@@ -552,7 +551,7 @@ def api_predict():
                 "confidence": round(hprobs[htop] * 100, 1),
                 "test_accuracy": hybrid_test_accuracy(),
                 "note": ("Measured test accuracy "
-                         f"{hybrid_test_accuracy()}% on 1,002 images."),
+                         f"{hybrid_test_accuracy()}% on 1,019 images."),
             }
     payload["hybrid"] = hybrid
     payload["hybrid_note"] = hybrid_note

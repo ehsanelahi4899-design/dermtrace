@@ -28,49 +28,49 @@ const STEPS = [
  */
 const REAL_EXAMPLES = [
   {
-    src: "/gradcam/akiec_ISIC_0030191.png",
-    title: "Actinic keratosis",
-    note: "Real Grad-CAM, ResNet-18 (Phase 2) — ISIC_0030191",
+    src: "/gradcam/resnet50_mel_ISIC_0027190.png",
+    title: "Melanoma — correct",
+    note: "Real Grad-CAM, ResNet-50, grouped test set — ISIC_0027190",
   },
   {
-    src: "/gradcam/bcc_ISIC_0029082.png",
-    title: "Basal cell carcinoma",
-    note: "Real Grad-CAM, ResNet-18 (Phase 2) — ISIC_0029082",
+    src: "/gradcam/resnet50_nv_ISIC_0027347.png",
+    title: "Melanocytic nevus — correct",
+    note: "Real Grad-CAM, ResNet-50, grouped test set — ISIC_0027347",
   },
   {
-    src: "/gradcam/bkl_ISIC_0029674.png",
-    title: "Benign keratosis",
-    note: "Real Grad-CAM, ResNet-18 (Phase 2) — ISIC_0029674",
+    src: "/gradcam/resnet50_bcc_ISIC_0034093.png",
+    title: "Basal cell carcinoma — correct",
+    note: "Real Grad-CAM, ResNet-50, grouped test set — ISIC_0034093",
   },
   {
-    src: "/gradcam/resnet50_gradcam_correct_0.png",
-    title: "ResNet-50 — correct prediction",
-    note: "Real Grad-CAM from the 1,002-image test set",
+    src: "/gradcam/resnet50_bkl_ISIC_0027419.png",
+    title: "Benign keratosis — correct",
+    note: "Real Grad-CAM, ResNet-50, grouped test set — ISIC_0027419",
   },
   {
-    src: "/gradcam/resnet50_gradcam_correct_1.png",
-    title: "ResNet-50 — correct prediction",
-    note: "Real Grad-CAM from the 1,002-image test set",
+    src: "/gradcam/resnet50_vasc_ISIC_0033158.png",
+    title: "Vascular lesion — correct",
+    note: "Real Grad-CAM, ResNet-50, grouped test set — ISIC_0033158",
   },
   {
-    src: "/gradcam/resnet50_gradcam_wrong_2.png",
-    title: "ResNet-50 — wrong prediction",
-    note: "Real Grad-CAM — the model looked, and still got it wrong",
+    src: "/gradcam/resnet50_akiec_ISIC_0025948.png",
+    title: "Actinic keratosis — wrong (called melanoma)",
+    note: "Real Grad-CAM — the model looked, and still got it wrong — ISIC_0025948",
   },
   {
-    src: "/gradcam/resnet50_gradcam_wrong_3.png",
-    title: "ResNet-50 — wrong prediction",
-    note: "Real Grad-CAM — the model looked, and still got it wrong",
+    src: "/gradcam/resnet50_df_ISIC_0027008.png",
+    title: "Dermatofibroma — wrong (called actinic keratosis)",
+    note: "Real Grad-CAM — the model looked, and still got it wrong — ISIC_0027008",
+  },
+  {
+    src: "/gradcam/resnet18_gradcam_correct_0.png",
+    title: "ResNet-18 — correct prediction",
+    note: "Real Grad-CAM from the 1,019-image grouped test set",
   },
   {
     src: "/gradcam/resnet18_gradcam_correct_1.png",
     title: "ResNet-18 — correct prediction",
-    note: "Real Grad-CAM from the 1,002-image test set",
-  },
-  {
-    src: "/gradcam/resnet18_gradcam_correct_2.png",
-    title: "ResNet-18 — correct prediction",
-    note: "Real Grad-CAM from the 1,002-image test set",
+    note: "Real Grad-CAM from the 1,019-image grouped test set",
   },
 ];
 

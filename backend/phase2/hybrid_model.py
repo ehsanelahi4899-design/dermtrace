@@ -43,7 +43,7 @@ Outputs (into phase2/outputs/):
                          while hybrid_eval.json still held the frozen
                          numbers — the API then served mid-training
                          unfreeze predictions labelled with the frozen
-                         85.9%. Frozen keeps the plain names so
+                         (leaky-split) numbers. Frozen keeps the plain names so
                          predict.py and the Flask API need no change.
 """
 # Step 1: imports.
@@ -149,7 +149,7 @@ def train_hybrid(args):
                          unfreeze=args.unfreeze)
     train_ds = HybridDataset(train_df, encoder, size=224, train=True)
     # Step 7: class-weighted sampling, same as train.py.
-    #   WHY: nv is 6,705 of 8,012 training images and df is only ~90.
+    #   WHY: nv is most of the 7,989 training images and df is only ~90.
     #   Without weighting, most batches would be almost all nevus and
     #   the model would barely learn the rare classes. Weight 1 / class
     #   count makes every class equally likely in a batch.

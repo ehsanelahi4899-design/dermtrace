@@ -8,27 +8,30 @@ clearly-labelled demo simulation when the backend is not running.
 > **⚠ Demo / research only — not a medical diagnosis.**
 >
 > The models were trained on dermatoscopic (clinic close-up) photos and the
-> best one is right about 86% of the time. Never use any result here as
+> best one is right about 83% of the time. Never use any result here as
 > medical advice. If you are worried about a skin lesion, see a clinician.
 
 ## Measured results — the honest numbers
 
 The original thesis (TensorFlow/Keras) reported **89% validation accuracy**.
 After the thesis data was lost, the work was rebuilt from scratch in PyTorch
-on HAM10000 alone. The rebuild measured, on the held-out test set of 1,002
-images:
+on HAM10000 alone. An earlier image-level split leaked (38% of test lesions
+also appeared in training), so it was discarded and everything re-measured
+on a clean lesion-grouped split. The rebuild measured, on the held-out
+grouped test set of 1,019 images:
 
 | Model | Test accuracy | Best val | Macro F1 |
 | --- | --- | --- | --- |
-| **Hybrid (image + age/sex/site)** | **84.9%** | 83.6% | 0.814 |
-| ResNet-50 (best image-only) | 84.6% | 84.6% | 0.798 |
-| ResNet-18 | 83.2% | 83.7% | 0.786 |
-| VGG16 | 75.0% | 72.5% | 0.654 |
-| InceptionV3 | 73.2% | 73.1% | 0.617 |
+| **Hybrid, layer4 unfrozen (image + age/sex/site)** | **82.7%** | 81.5% | 0.707 |
+| Hybrid, frozen backbone (image + age/sex/site) | 81.8% | 81.2% | 0.712 |
+| ResNet-50 (best image-only) | 81.0% | 81.5% | 0.720 |
+| ResNet-18 | 78.3% | 79.2% | 0.694 |
+| InceptionV3 | 72.6% | 74.0% | 0.576 |
+| VGG16 | 67.0% | 68.8% | 0.471 |
 
 The 89% thesis headline was **not** reproduced — it is reported here only as
 the original claim, never as a measured result of the rebuild. The hybrid
-model (frozen ResNet-18 backbone + a small metadata network over age, sex and
+model (ResNet-18 backbone + a small metadata network over age, sex and
 lesion site) is the first step toward the thesis's original image+symptoms
 hybrid; the symptom data was lost, so HAM10000 patient data stands in for it.
 
@@ -55,8 +58,8 @@ results, and see real Grad-CAM heatmaps.
 - **Dataset explorer** — the real published HAM10000 stats (nv 6,705 · mel
   1,113 · bkl 1,099 · bcc 514 · akiec 327 · vasc 142 · df 115) as interactive
   bar and donut charts, plain-English class cards, and the real 80/10/10
-  train/validation/test split (8,012 / 1,001 / 1,002).
-- **Model & training dashboard** — the measured results table for all five
+  lesion-grouped train/validation/test split (7,989 / 1,007 / 1,019).
+- **Model & training dashboard** — the measured results table for all six
   models, the rebuild setup, the hybrid model's real per-epoch accuracy/loss
   curves, per-class precision/recall/F1, and the real confusion matrix — plus
   an honest note about the 89% thesis headline.

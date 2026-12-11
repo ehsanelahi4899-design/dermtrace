@@ -117,12 +117,13 @@ export default function DatasetPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-bold text-slate-900">Train / validation / test split</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">
-          The dataset was split 80/10/10 with stratification, so each class keeps its share in
-          all three parts: {SPLIT.trainCount.toLocaleString()} images trained the models,{" "}
+          The dataset was split roughly 80/10/10, grouped by lesion so that no lesion
+          appears in more than one part (an earlier image-level split leaked, because
+          HAM10000 holds several images of the same lesion): {SPLIT.trainCount.toLocaleString()} images trained the models,{" "}
           {SPLIT.validationCount.toLocaleString()} validation images picked the best checkpoint,
           and {SPLIT.testCount.toLocaleString()} held-out test images measured the final
-          accuracy. The split was stratified — without that, the rarest class (dermatofibroma,
-          115 images) could easily have ended up with almost no test examples at all.
+          accuracy. Grouping by lesion matters: without it, near-duplicate images of one
+          lesion land in both training and test, and the measured accuracy flatters the model.
         </p>
         <div className="mt-4 flex h-6 overflow-hidden rounded-full" role="img" aria-label="80 percent training, 10 percent validation, 10 percent test">
           <div className="h-full bg-teal-600" style={{ width: "80%" }} />

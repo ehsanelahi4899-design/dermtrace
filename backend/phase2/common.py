@@ -14,7 +14,7 @@ Conventions (same as train.py in the parent folder):
 - Checkpoints are plain PyTorch state dicts of the model built by
   train.py's build_model() (ResNet with a 7-class final layer).
 - A "predictions file" is a JSON document with this shape:
-      {"model": "resnet18", "split": "test", "n": 1002,
+      {"model": "resnet18", "split": "test", "n": 1019,
        "samples": [{"image_id": "ISIC_xxxxxxx", "true": "nv",
                     "pred": "mel", "probs": [0.01, ..., 0.9]}, ...]}
   It is the per-sample output the base training script does NOT write,
@@ -308,7 +308,7 @@ def generate_predictions(checkpoint_path, model_name, split="test",
 
     Writes the predictions-file JSON described at the top of this module.
     This is inference only (no training). On this CPU the full test set
-    (1,002 images, ResNet-18) takes a few minutes; pass limit=N for a
+    (1,019 images, ResNet-18) takes a few minutes; pass limit=N for a
     quick smoke run.
     """
     # Step 7: generate the per-sample predictions file.

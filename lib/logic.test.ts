@@ -113,9 +113,9 @@ describe("dataset stats", () => {
   });
 
   it("80/10/10 split accounts for every image", () => {
-    expect(SPLIT.trainCount).toBe(8012);
-    expect(SPLIT.validationCount).toBe(1001);
-    expect(SPLIT.testCount).toBe(1002);
+    expect(SPLIT.trainCount).toBe(7989);
+    expect(SPLIT.validationCount).toBe(1007);
+    expect(SPLIT.testCount).toBe(1019);
     expect(SPLIT.trainCount + SPLIT.validationCount + SPLIT.testCount).toBe(TOTAL_IMAGES);
   });
 });
@@ -124,11 +124,11 @@ describe("measured rebuild results", () => {
   it("lists six models with the unfrozen hybrid best", () => {
     expect(MODEL_RESULTS).toHaveLength(6);
     expect(BEST_MODEL.name).toContain("Hybrid");
-    expect(BEST_MODEL.testAccuracy).toBeCloseTo(0.8593, 4);
+    expect(BEST_MODEL.testAccuracy).toBeCloseTo(0.8273, 4);
     expect(MODEL_RESULTS[1].name).toContain("frozen");
-    expect(MODEL_RESULTS[1].testAccuracy).toBeCloseTo(0.8493, 4);
+    expect(MODEL_RESULTS[1].testAccuracy).toBeCloseTo(0.8175, 4);
     expect(MODEL_RESULTS[2].name).toBe("ResNet-50");
-    expect(MODEL_RESULTS[2].testAccuracy).toBeCloseTo(0.8463, 4);
+    expect(MODEL_RESULTS[2].testAccuracy).toBeCloseTo(0.8096, 4);
   });
 
   it("never claims the 89% thesis headline as a measured result", () => {
@@ -137,20 +137,20 @@ describe("measured rebuild results", () => {
     for (const m of MODEL_RESULTS) {
       expect(m.testAccuracy).toBeLessThan(0.89);
     }
-    expect(BEST_MODEL.testAccuracy).toBeGreaterThan(0.84);
+    expect(BEST_MODEL.testAccuracy).toBeGreaterThan(0.82);
   });
 
-  it("hybrid beats the majority-class baseline by about 19 points", () => {
-    expect(MAJORITY_BASELINE).toBeCloseTo(671 / 1002, 4);
-    expect(improvementOverBaseline()).toBe(19);
+  it("hybrid beats the majority-class baseline by about 15 points", () => {
+    expect(MAJORITY_BASELINE).toBeCloseTo(688 / 1019, 4);
+    expect(improvementOverBaseline()).toBe(15.2);
   });
 
-  it("hybrid history is 6 real epochs, best val 86.81% at epoch 6", () => {
+  it("hybrid history is 6 real epochs, best val 81.53% at epoch 4", () => {
     expect(HYBRID_HISTORY).toHaveLength(6);
     expect(HYBRID_HISTORY.map((e) => e.epoch)).toEqual([1, 2, 3, 4, 5, 6]);
     const best = HYBRID_HISTORY.reduce((a, b) => (b.valAccuracy > a.valAccuracy ? b : a));
-    expect(best.epoch).toBe(6);
-    expect(best.valAccuracy).toBeCloseTo(0.8681, 4);
+    expect(best.epoch).toBe(4);
+    expect(best.valAccuracy).toBeCloseTo(0.8153, 4);
   });
 
   it("confusion matrix rows sum to 1 and counts match supports", () => {
@@ -160,7 +160,7 @@ describe("measured rebuild results", () => {
     }
     const supports = PER_CLASS_METRICS.map((m) => m.support);
     // Rows are in display order (nv, mel, bkl, bcc, akiec, vasc, df).
-    const displaySupports = [671, 112, 110, 52, 32, 14, 11];
+    const displaySupports = [688, 117, 102, 52, 35, 14, 11];
     expect(supports).toEqual(displaySupports);
     CONFUSION_COUNTS.forEach((row, i) => {
       expect(row.reduce((s, v) => s + v, 0)).toBe(displaySupports[i]);
@@ -169,8 +169,8 @@ describe("measured rebuild results", () => {
 
   it("macro F1 is the mean of per-class F1", () => {
     // The listed per-class F1s are rounded to 4 decimals; their mean
-    // is 0.7991, matching the eval file's 0.7991 from unrounded values.
-    expect(macroF1(PER_CLASS_METRICS)).toBeCloseTo(0.7991, 4);
+    // matches the eval file's 0.707 from unrounded values.
+    expect(macroF1(PER_CLASS_METRICS)).toBeCloseTo(0.707, 3);
     expect(macroF1([])).toBe(0);
   });
 });

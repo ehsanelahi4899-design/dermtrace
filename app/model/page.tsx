@@ -33,17 +33,17 @@ export default function ModelPage() {
           image-only models plus two hybrid runs that also use patient information (age, sex,
           lesion site) — first with the backbone frozen, then with layer4 unfrozen. Every
           number below is a real measurement from that rebuild, on the
-          held-out test set of 1,002 images.
+          held-out, lesion-grouped test set of 1,019 images.
         </p>
         <Disclaimer compact />
       </header>
 
       <section aria-label="Headline results" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { value: `${(BEST_MODEL.testAccuracy * 100).toFixed(1)}%`, label: "Hybrid test accuracy (n = 1,002)" },
-          { value: "84.6%", label: "Best image-only model — ResNet-50 (test)" },
+          { value: `${(BEST_MODEL.testAccuracy * 100).toFixed(1)}%`, label: "Hybrid test accuracy (n = 1,019)" },
+          { value: "81.0%", label: "Best image-only model — ResNet-50 (test)" },
           { value: macroF1(PER_CLASS_METRICS).toFixed(2), label: "Hybrid macro-average F1" },
-          { value: "13.6 h", label: "Total CPU training, all four base models" },
+          { value: "14.2 h", label: "Total CPU training, all four base models" },
         ].map((s) => (
           <div key={s.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-3xl font-extrabold text-teal-700">{s.value}</p>
@@ -57,8 +57,8 @@ export default function ModelPage() {
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-amber-900">
           The thesis reported <strong>{Math.round(THESIS_HEADLINE.valAccuracy * 100)}% validation accuracy</strong>.
           The rebuild did <strong>not</strong> reproduce that: the best measured result is{" "}
-          <strong>85.9% test accuracy</strong> for the hybrid model (layer4 unfrozen; the
-          frozen-backbone hybrid measured 84.9%) and 84.6% for the best
+          <strong>82.7% test accuracy</strong> for the hybrid model (layer4 unfrozen; the
+          frozen-backbone hybrid measured 81.8%) and 81.0% for the best
           image-only model. Likely reasons: a different framework (PyTorch instead of
           TensorFlow), a different training schedule, and the original DermNet/public-doctor
           images and symptom data, which were lost with the old computer and are not in this
@@ -72,7 +72,7 @@ export default function ModelPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-bold text-slate-900">Measured results — all six models</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Test accuracy on the same held-out 1,002 images. The two hybrid models are the only
+          Test accuracy on the same held-out 1,019 images. The two hybrid models are the only
           ones that see patient information as well as the photo.
         </p>
         <div className="mt-4 overflow-x-auto">
@@ -139,8 +139,10 @@ export default function ModelPage() {
           ))}
         </ol>
         <p className="mt-4 text-sm leading-relaxed text-slate-600">
-          The split was stratified with seed 42: 8,012 training, 1,001 validation and 1,002
-          test images. Augmentation was random horizontal/vertical flips, rotation up to ±25°
+          The split is grouped by lesion (StratifiedGroupKFold by lesion_id, seed 42) so no
+          lesion appears in more than one part: 7,989 training, 1,007 validation and 1,019
+          test images. An earlier image-level split leaked — 38% of test lesions also
+          appeared in training — so it was discarded and everything re-measured. Augmentation was random horizontal/vertical flips, rotation up to ±25°
           and colour jitter, with class-weighted random sampling so the rare classes were not
           drowned out by the 6,705 nevi.
         </p>
@@ -151,8 +153,8 @@ export default function ModelPage() {
           <h2 className="text-lg font-bold text-slate-900">Hybrid accuracy over training</h2>
           <p className="mt-1 text-sm text-slate-500">
             Real per-epoch accuracy for the finished hybrid run (layer4 unfrozen, 6 epochs).
-            Validation accuracy peaked at the final epoch (86.8%). The dip at epoch 4 is
-            normal training noise.
+            Validation accuracy peaked at epoch 4 (81.5%) — that checkpoint was kept;
+            later epochs overfitted slightly.
           </p>
           <div className="mt-4">
             <LineChart
@@ -171,7 +173,7 @@ export default function ModelPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-bold text-slate-900">Hybrid training loss</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Training loss for the same run, per epoch. It falls steadily from 0.34 to 0.13 —
+            Training loss for the same run, per epoch. It falls steadily from 0.28 to 0.11 —
             the model kept learning through all six epochs.
           </p>
           <div className="mt-4">
@@ -223,20 +225,20 @@ export default function ModelPage() {
           </table>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-slate-600">
-          The pattern is the dataset in miniature: the common nevus class scores 0.93 F1, while
-          actinic keratosis (0.63) — a rare, sun-damaged class — lags behind. Melanoma recall
-          of 0.71 is the number that matters most clinically: roughly three in ten melanomas
+          The pattern is the dataset in miniature: the common nevus class scores 0.92 F1, while
+          dermatofibroma (0.59) and melanoma (0.57) lag behind. Melanoma recall
+          of 0.65 is the number that matters most clinically: roughly a third of melanomas
           were missed, which is why a model like this can only ever assist a clinician, never
-          replace one. Dermatofibroma&apos;s perfect precision (1.00) is on only 11 test images,
-          so it says very little.
+          replace one. The rare classes have very few test images (dermatofibroma 11,
+          vascular lesion 14), so their scores say very little.
         </p>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-bold text-slate-900">Confusion matrix — hybrid model</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Where do the errors go? Mostly between lookalikes: melanoma confused with nevus (17
-          of 112 melanomas called nevus), and nevus confused with melanoma (44 of 671 nevi).
+          Where do the errors go? Mostly between lookalikes: melanoma confused with nevus (32
+          of 117 melanomas called nevus), and nevus confused with melanoma (42 of 688 nevi).
           The diagonal — correct predictions — dominates every row.
         </p>
         <div className="mt-4">
@@ -247,9 +249,8 @@ export default function ModelPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-bold text-slate-900">Fairness — who does the model serve best?</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Test accuracy by sex and age group, on the same 1,002 test images. Both models score
-          lowest on the youngest (under 30) and oldest (70+) patients — the groups with the
-          fewest training images.
+          Test accuracy by sex and age group, on the same 1,019 test images. Both models score
+          lowest on the oldest (70+) patients.
         </p>
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           {FAIRNESS.map((f) => (
@@ -281,8 +282,8 @@ export default function ModelPage() {
         <p className="mt-1 text-sm text-slate-500">
           Calibration (Expected Calibration Error, ECE — under 0.05 is well calibrated) and the
           &ldquo;ask a doctor&rdquo; rule: images below 0.7 confidence are referred to a
-          clinician instead of answered. Both models are well calibrated, and referring the
-          least-confident cases lifts accuracy on the rest to about 90%.
+          clinician instead of answered. Referring the
+          least-confident cases lifts accuracy on the rest to about 87%.
         </p>
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           {UNCERTAINTY.map((u) => (

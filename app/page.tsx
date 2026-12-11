@@ -5,10 +5,10 @@ import { SAMPLE_IMAGES } from "@/lib/samples";
 import { BEST_MODEL, improvementOverBaseline } from "@/lib/training";
 
 const STATS = [
-  { value: `${(BEST_MODEL.testAccuracy * 100).toFixed(1)}%`, label: "Hybrid test accuracy (n = 1,002)" },
+  { value: `${(BEST_MODEL.testAccuracy * 100).toFixed(1)}%`, label: "Hybrid test accuracy (n = 1,019)" },
   { value: "10,015", label: "HAM10000 images" },
   { value: "7", label: "Lesion classes" },
-  { value: `+${improvementOverBaseline()} pts`, label: "Above majority-class baseline (67.0%)" },
+  { value: `+${improvementOverBaseline()} pts`, label: "Above majority-class baseline (67.5%)" },
 ];
 
 const FEATURES = [
@@ -76,8 +76,8 @@ export default function Home() {
           </div>
           <div className="absolute bottom-4 left-4 rounded-xl bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Best measured result</p>
-            <p className="text-sm font-bold text-slate-900">Hybrid model · 85.9% test accuracy</p>
-            <p className="text-xs text-slate-500">Measured on 1,002 held-out images — see the Model page</p>
+            <p className="text-sm font-bold text-slate-900">Hybrid model · 82.7% test accuracy</p>
+            <p className="text-xs text-slate-500">Measured on 1,019 held-out images — see the Model page</p>
           </div>
           <p className="mt-2 text-xs text-slate-500">
             Procedural placeholder image, not a real lesion photograph.
@@ -122,11 +122,11 @@ export default function Home() {
           <p>
             The thesis reported <strong className="text-slate-900">89% validation accuracy</strong>.
             Rebuilding the work from scratch in PyTorch — after the original data was lost —
-            measured <strong className="text-slate-900">85.9% test accuracy</strong> for the
+            measured <strong className="text-slate-900">82.7% test accuracy</strong> for the
             hybrid model (image plus patient information: age, sex, lesion site; layer4
             unfrozen) and{" "}
-            <strong className="text-slate-900">84.6%</strong> for the best image-only model,
-            ResNet-50, on 1,002 held-out test images. The 89% headline was not reproduced, and
+            <strong className="text-slate-900">81.0%</strong> for the best image-only model,
+            ResNet-50, on 1,019 held-out test images (lesion-grouped split, so no lesion appears in both training and test). The 89% headline was not reproduced, and
             this site says so plainly: the measured numbers are the ones that count. Just as
             important, every prediction was paired with a Grad-CAM heatmap, so the model shows
             its working.

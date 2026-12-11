@@ -13,7 +13,7 @@ export function Disclaimer({ compact = false }: { compact?: boolean }) {
     >
       <span aria-hidden="true">⚠ </span>
       {DISCLAIMER} The models were trained on clinic close-up photos and the
-      best one is right about 86% of the time. If you are worried about a skin
+      best one is right about 83% of the time. If you are worried about a skin
       lesion, see a clinician.
     </div>
   );

@@ -52,7 +52,7 @@ export interface LiveComparison {
   code: string;
   /** Confidence in percent (0–100). */
   confidence: number;
-  /** Measured test accuracy in percent (n = 1,002), from the rebuild. */
+  /** Measured test accuracy in percent (n = 1,019), from the rebuild. */
   test_accuracy: number;
 }
 
@@ -62,7 +62,7 @@ export interface LiveHybrid {
   code: string;
   /** Confidence in percent (0–100). */
   confidence: number;
-  /** Measured test accuracy in percent (n = 1,002). */
+  /** Measured test accuracy in percent (n = 1,019). */
   test_accuracy: number | null;
   note: string;
 }

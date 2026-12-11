@@ -485,7 +485,7 @@ export default function AnalysePage() {
                       <span className="font-mono font-bold text-teal-700 tabular-nums">
                         {liveResult.main.confidence.toFixed(1)}%
                       </span>{" "}
-                      · measured test accuracy 84.6% on 1,002 images
+                      · measured test accuracy 81.0% on 1,019 images
                     </p>
                   </div>
 
@@ -525,7 +525,7 @@ export default function AnalysePage() {
                             <span className="font-mono font-semibold tabular-nums">{c.confidence.toFixed(1)}%</span>
                           </p>
                           <p className="mt-1 text-xs text-slate-500">
-                            Measured test accuracy {c.test_accuracy.toFixed(1)}% (n = 1,002)
+                            Measured test accuracy {c.test_accuracy.toFixed(1)}% (n = 1,019)
                           </p>
                         </div>
                       ))}
