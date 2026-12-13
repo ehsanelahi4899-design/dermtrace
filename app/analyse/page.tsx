@@ -9,10 +9,10 @@ import { demoInference, seedFromImageData, type DemoResult } from "@/lib/inferen
 import {
   BackendUnreachableError,
   LESION_SITES,
+  checkPatientInfo,
   liveProbabilities,
   predictLive,
   type LiveResult,
-  type PatientInfo,
 } from "@/lib/live";
 import { SAMPLE_IMAGES, sampleSvgDataUrl, type SampleImageDef } from "@/lib/samples";
 
@@ -72,6 +72,9 @@ export default function AnalysePage() {
       : `Uploaded image: ${source.name}`;
   const running = stage !== "idle" && stage !== "done";
   const canRunLive = source.kind === "upload";
+  // Patient info is optional, but the hybrid model needs all three
+  // fields — surface what is missing instead of dropping it silently.
+  const patientCheck = checkPatientInfo(age, sex, site);
 
   const runAnalysis = useCallback(async (seedInput: string) => {
     const id = ++runId.current;
@@ -104,11 +107,7 @@ export default function AnalysePage() {
     setLiveRunning(true);
     // Patient info is optional: without all three fields the API still
     // returns the image-only results, with a note instead of a hybrid one.
-    let patient: PatientInfo | null = null;
-    const ageNum = Number(age);
-    if (age.trim() !== "" && Number.isFinite(ageNum) && ageNum > 0 && ageNum <= 120 && sex !== "" && site !== "") {
-      patient = { age: ageNum, sex, site: site as PatientInfo["site"] };
-    }
+    const patient = checkPatientInfo(age, sex, site).patient;
     try {
       const res = await predictLive(source.file, patient);
       // The photo may have changed while the backend was working —
@@ -374,6 +373,18 @@ export default function AnalysePage() {
                 </select>
               </label>
             </div>
+            {patientCheck.message && (
+              <p
+                aria-live="polite"
+                className={`mt-3 rounded-lg px-3 py-2 text-xs font-medium ${
+                  patientCheck.patient
+                    ? "bg-teal-50 text-teal-800"
+                    : "bg-amber-50 text-amber-800"
+                }`}
+              >
+                {patientCheck.message}
+              </p>
+            )}
           </div>
 
           <div>

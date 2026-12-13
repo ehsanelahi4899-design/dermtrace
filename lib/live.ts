@@ -87,6 +87,63 @@ export interface LiveResult {
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:5000";
 
+export interface PatientInfoCheck {
+  /** Complete, valid patient info for the hybrid model, or null. */
+  patient: PatientInfo | null;
+  /**
+   * Guidance for the form: null while nothing is entered (the fields
+   * are optional), otherwise what is still needed — or confirmation
+   * that the hybrid result will be included.
+   */
+  message: string | null;
+}
+
+/**
+ * Check the optional patient-info fields. The hybrid model needs all
+ * three; a partial or invalid entry used to be dropped silently, so
+ * the user could not tell why no hybrid result came back.
+ */
+export function checkPatientInfo(
+  ageInput: string,
+  sex: string,
+  site: string,
+): PatientInfoCheck {
+  const ageText = ageInput.trim();
+  if (ageText === "" && sex === "" && site === "") {
+    return { patient: null, message: null };
+  }
+
+  const age = Number(ageText);
+  const ageValid =
+    ageText !== "" && Number.isFinite(age) && age > 0 && age <= 120;
+  const sexValid = sex === "female" || sex === "male";
+  const siteValid = (LESION_SITES as readonly string[]).includes(site);
+
+  if (ageValid && sexValid && siteValid) {
+    return {
+      patient: { age, sex, site: site as LesionSite },
+      message: "Patient information complete — the hybrid result will be included.",
+    };
+  }
+
+  const problems: string[] = [];
+  if (ageText !== "" && !ageValid) {
+    problems.push("age needs to be between 1 and 120");
+  }
+  const missing: string[] = [];
+  if (ageText === "") missing.push("age");
+  if (!sexValid) missing.push("sex");
+  if (!siteValid) missing.push("lesion site");
+  if (missing.length > 0) {
+    problems.push(`add ${missing.join(" and ")}`);
+  }
+  const detail = problems.join(", and ");
+  return {
+    patient: null,
+    message: `To also get the hybrid result, ${detail}.`,
+  };
+}
+
 /** Error thrown when the live backend cannot be reached at all. */
 export class BackendUnreachableError extends Error {
   constructor() {

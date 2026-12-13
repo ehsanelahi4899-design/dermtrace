@@ -18,7 +18,12 @@ import {
   improvementOverBaseline,
   macroF1,
 } from "./training";
-import { LESION_SITES, liveProbabilities, type LiveResult } from "./live";
+import {
+  LESION_SITES,
+  checkPatientInfo,
+  liveProbabilities,
+  type LiveResult,
+} from "./live";
 
 describe("normalizeProbabilities", () => {
   it("sums to 1", () => {
@@ -178,6 +183,35 @@ describe("live API helpers", () => {
     expect(LESION_SITES).toContain("abdomen");
     expect(LESION_SITES).toContain("back");
     expect(LESION_SITES).toContain("face");
+  });
+
+  it("patient info: empty fields are fine and need no message", () => {
+    expect(checkPatientInfo("", "", "")).toEqual({ patient: null, message: null });
+    expect(checkPatientInfo("  ", "", "")).toEqual({ patient: null, message: null });
+  });
+
+  it("patient info: complete valid fields give the hybrid patient", () => {
+    const check = checkPatientInfo("55", "female", "back");
+    expect(check.patient).toEqual({ age: 55, sex: "female", site: "back" });
+    expect(check.message).toContain("hybrid result will be included");
+  });
+
+  it("patient info: partial fields say what is still missing", () => {
+    const check = checkPatientInfo("55", "", "");
+    expect(check.patient).toBeNull();
+    expect(check.message).toContain("add sex and lesion site");
+
+    const noAge = checkPatientInfo("", "male", "face");
+    expect(noAge.patient).toBeNull();
+    expect(noAge.message).toContain("add age");
+  });
+
+  it("patient info: an out-of-range age is flagged, not dropped silently", () => {
+    for (const badAge of ["0", "121", "-3", "abc"]) {
+      const check = checkPatientInfo(badAge, "male", "face");
+      expect(check.patient).toBeNull();
+      expect(check.message).toContain("age needs to be between 1 and 120");
+    }
   });
 
   it("converts API percents to 0–1 probabilities", () => {
