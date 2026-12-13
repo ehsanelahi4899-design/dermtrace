@@ -53,6 +53,7 @@ export default function AnalysePage() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const runId = useRef(0);
+  const liveRunId = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Live-model state: the real PyTorch backend (backend/app.py).
@@ -86,16 +87,18 @@ export default function AnalysePage() {
     setStage("done");
   }, []);
 
-  // Cancel any in-flight demo run on unmount.
+  // Cancel any in-flight demo or live run on unmount.
   useEffect(() => {
     return () => {
       runId.current += 1;
+      liveRunId.current += 1;
     };
   }, []);
 
   /** Send the uploaded photo to the real backend and show its answer. */
   const runLive = useCallback(async () => {
     if (source.kind !== "upload") return;
+    const id = ++liveRunId.current;
     setLiveError(null);
     setLiveResult(null);
     setLiveRunning(true);
@@ -108,8 +111,12 @@ export default function AnalysePage() {
     }
     try {
       const res = await predictLive(source.file, patient);
+      // The photo may have changed while the backend was working —
+      // never show one photo's result under another.
+      if (liveRunId.current !== id) return;
       setLiveResult(res);
     } catch (e) {
+      if (liveRunId.current !== id) return;
       if (e instanceof BackendUnreachableError) {
         setLiveError(e.message);
       } else if (e instanceof Error) {
@@ -118,7 +125,7 @@ export default function AnalysePage() {
         setLiveError("The live backend returned an unexpected error.");
       }
     } finally {
-      setLiveRunning(false);
+      if (liveRunId.current === id) setLiveRunning(false);
     }
   }, [source, age, sex, site]);
 
@@ -163,9 +170,11 @@ export default function AnalysePage() {
         setError("Could not read that image — please try another file.");
         return;
       }
+      liveRunId.current += 1; // any in-flight live result is for the old photo
       setSource({ kind: "upload", dataUrl, name: file.name, seed, file });
       setResult(null);
       setLiveResult(null);
+      setLiveRunning(false);
       setStage("idle");
     },
     [seedForUpload],
@@ -173,10 +182,12 @@ export default function AnalysePage() {
 
   const pickSample = useCallback(
     (sample: SampleImageDef) => {
+      liveRunId.current += 1; // any in-flight live result is for the old photo
       setError(null);
       setLiveError(null);
       setSource({ kind: "sample", sample });
       setLiveResult(null);
+      setLiveRunning(false);
       void runAnalysis(`sample:${sample.id}`);
     },
     [runAnalysis],
