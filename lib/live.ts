@@ -179,9 +179,23 @@ export async function predictLive(
   } catch {
     throw new BackendUnreachableError();
   }
-  const data = (await res.json()) as LiveResult & { error?: string };
+  // A crashed backend (or a proxy in front of it) can answer with an
+  // HTML error page instead of JSON. Parsing that unguarded threw a
+  // raw "Unexpected token" syntax error at the user, so parse
+  // defensively and report the HTTP status instead.
+  let data: (LiveResult & { error?: string }) | null = null;
+  try {
+    data = (await res.json()) as LiveResult & { error?: string };
+  } catch {
+    data = null;
+  }
   if (!res.ok) {
-    throw new Error(data.error ?? `Backend error (HTTP ${res.status}).`);
+    throw new Error(data?.error ?? `Backend error (HTTP ${res.status}).`);
+  }
+  if (!data) {
+    throw new Error(
+      "The live backend returned an unexpected response — please try again.",
+    );
   }
   return data;
 }

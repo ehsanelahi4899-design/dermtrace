@@ -22,6 +22,7 @@ import {
   LESION_SITES,
   checkPatientInfo,
   liveProbabilities,
+  predictLive,
   type LiveResult,
 } from "./live";
 
@@ -232,5 +233,43 @@ describe("live API helpers", () => {
     expect(out[0].probability).toBeCloseTo(0.974, 3);
     expect(out[0].code).toBe("nv");
     expect(out[1].probability).toBeCloseTo(0.026, 3);
+  });
+
+  it("predictLive reports the HTTP status when the backend returns HTML, not JSON", async () => {
+    const originalFetch = globalThis.fetch;
+    const photo = new File(["x"], "lesion.jpg", { type: "image/jpeg" });
+    try {
+      // A crashed backend answers with an HTML error page; this used
+      // to surface as a raw "Unexpected token" JSON syntax error.
+      globalThis.fetch = async () =>
+        new Response("<html><body>Internal Server Error</body></html>", {
+          status: 500,
+          headers: { "content-type": "text/html" },
+        });
+      await expect(predictLive(photo, null)).rejects.toThrow(
+        "Backend error (HTTP 500).",
+      );
+
+      globalThis.fetch = async () =>
+        new Response("<html><body>OK</body></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        });
+      await expect(predictLive(photo, null)).rejects.toThrow(
+        "unexpected response",
+      );
+
+      // A JSON error body still passes its own message through.
+      globalThis.fetch = async () =>
+        new Response(JSON.stringify({ error: "No photo uploaded." }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        });
+      await expect(predictLive(photo, null)).rejects.toThrow(
+        "No photo uploaded.",
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });
