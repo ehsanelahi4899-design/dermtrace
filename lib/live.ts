@@ -158,10 +158,16 @@ export class BackendUnreachableError extends Error {
  * Send one photo (and optional patient info) to the live backend.
  * Returns the real predictions. Throws BackendUnreachableError when
  * the backend is down, or Error with the API's message on a 400.
+ *
+ * The request times out after `timeoutMs` (90s by default — five
+ * models on CPU can be slow, but not that slow). Without a timeout a
+ * hung backend left the Analyse page on "Contacting live model…"
+ * forever, with the run button disabled and no way to retry.
  */
 export async function predictLive(
   photo: File,
   patient: PatientInfo | null,
+  timeoutMs = 90_000,
 ): Promise<LiveResult> {
   const form = new FormData();
   form.append("photo", photo);
@@ -170,24 +176,39 @@ export async function predictLive(
     form.append("sex", patient.sex);
     form.append("site", patient.site);
   }
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   let res: Response;
+  let data: (LiveResult & { error?: string }) | null = null;
   try {
     res = await fetch(`${API_BASE}/api/predict`, {
       method: "POST",
       body: form,
+      signal: controller.signal,
     });
+    // A crashed backend (or a proxy in front of it) can answer with an
+    // HTML error page instead of JSON. Parsing that unguarded threw a
+    // raw "Unexpected token" syntax error at the user, so parse
+    // defensively and report the HTTP status instead.
+    try {
+      data = (await res.json()) as LiveResult & { error?: string };
+    } catch {
+      if (timedOut) throw new Error("timed out reading the response");
+      data = null;
+    }
   } catch {
+    if (timedOut) {
+      throw new Error(
+        "The live backend took too long to respond — check it is still running, then try again.",
+      );
+    }
     throw new BackendUnreachableError();
-  }
-  // A crashed backend (or a proxy in front of it) can answer with an
-  // HTML error page instead of JSON. Parsing that unguarded threw a
-  // raw "Unexpected token" syntax error at the user, so parse
-  // defensively and report the HTTP status instead.
-  let data: (LiveResult & { error?: string }) | null = null;
-  try {
-    data = (await res.json()) as LiveResult & { error?: string };
-  } catch {
-    data = null;
+  } finally {
+    clearTimeout(timer);
   }
   if (!res.ok) {
     throw new Error(data?.error ?? `Backend error (HTTP ${res.status}).`);

@@ -272,4 +272,24 @@ describe("live API helpers", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("predictLive times out instead of hanging on a stuck backend", async () => {
+    const originalFetch = globalThis.fetch;
+    const photo = new File(["x"], "lesion.jpg", { type: "image/jpeg" });
+    try {
+      // A backend that accepts the request but never answers used to
+      // leave the page on "Contacting live model…" forever.
+      globalThis.fetch = (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError")),
+          );
+        });
+      await expect(predictLive(photo, null, 10)).rejects.toThrow(
+        "took too long to respond",
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });
