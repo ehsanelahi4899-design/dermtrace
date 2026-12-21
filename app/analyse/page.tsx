@@ -54,6 +54,7 @@ export default function AnalysePage() {
   const [dragOver, setDragOver] = useState(false);
   const runId = useRef(0);
   const liveRunId = useRef(0);
+  const uploadId = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Live-model state: the real PyTorch backend (backend/app.py).
@@ -90,11 +91,12 @@ export default function AnalysePage() {
     setStage("done");
   }, []);
 
-  // Cancel any in-flight demo or live run on unmount.
+  // Cancel any in-flight demo, live or upload run on unmount.
   useEffect(() => {
     return () => {
       runId.current += 1;
       liveRunId.current += 1;
+      uploadId.current += 1;
     };
   }, []);
 
@@ -148,6 +150,10 @@ export default function AnalysePage() {
 
   const handleFile = useCallback(
     async (file: File) => {
+      // Only the newest image choice may win: reading/decoding is
+      // async, so a slow earlier upload could otherwise finish last
+      // and replace the photo (or sample) picked after it.
+      const id = ++uploadId.current;
       setError(null);
       setLiveError(null);
       if (!file.type.startsWith("image/")) {
@@ -165,10 +171,15 @@ export default function AnalysePage() {
         seed = await seedForUpload(dataUrl);
       } catch {
         // A corrupt or undecodable image used to reject here with no
-        // feedback — the upload silently failed. Tell the user instead.
-        setError("Could not read that image — please try another file.");
+        // feedback — the upload silently failed. Tell the user instead,
+        // unless a newer image choice has already superseded this one.
+        if (uploadId.current === id) {
+          setError("Could not read that image — please try another file.");
+        }
         return;
       }
+      if (uploadId.current !== id) return; // a newer choice superseded this upload
+      runId.current += 1; // cancel any in-flight demo run for the old image
       liveRunId.current += 1; // any in-flight live result is for the old photo
       setSource({ kind: "upload", dataUrl, name: file.name, seed, file });
       setResult(null);
@@ -181,6 +192,7 @@ export default function AnalysePage() {
 
   const pickSample = useCallback(
     (sample: SampleImageDef) => {
+      uploadId.current += 1; // a pending upload must not replace this sample
       liveRunId.current += 1; // any in-flight live result is for the old photo
       setError(null);
       setLiveError(null);
