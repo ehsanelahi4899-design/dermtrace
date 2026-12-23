@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Disclaimer } from "@/components/Disclaimer";
+
+export const metadata: Metadata = {
+  title: "Grad-CAM Explainability",
+  description:
+    "How Grad-CAM heatmaps show where a DermTrace CNN looked when classifying a skin lesion, with real examples from the trained models. Research demo — not a medical diagnosis.",
+};
 
 const STEPS = [
   {

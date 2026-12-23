@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Disclaimer } from "@/components/Disclaimer";
 import { DonutChart } from "@/components/charts";
 import { LESION_CLASSES, SPLIT, TOTAL_IMAGES, classShare } from "@/lib/classes";
@@ -6,6 +7,12 @@ const CHARACTER_STYLE: Record<string, string> = {
   Benign: "bg-emerald-100 text-emerald-800",
   Malignant: "bg-red-100 text-red-800",
   "Pre-malignant": "bg-amber-100 text-amber-800",
+};
+
+export const metadata: Metadata = {
+  title: "The HAM10000 Dataset",
+  description:
+    "The HAM10000 dermatoscopic dataset in numbers: seven lesion classes, their real published distribution, and why the class imbalance matters. Research demo — not a medical diagnosis.",
 };
 
 export default function DatasetPage() {

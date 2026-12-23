@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ConfusionMatrix, LineChart } from "@/components/charts";
 import { Disclaimer } from "@/components/Disclaimer";
 import {
@@ -11,6 +12,12 @@ import {
   improvementOverBaseline,
   macroF1,
 } from "@/lib/training";
+
+export const metadata: Metadata = {
+  title: "Model & Training",
+  description:
+    "How the DermTrace CNNs were trained on HAM10000: architecture, training curves, per-class precision, recall and F1, and the confusion matrix. Research demo — not a medical diagnosis.",
+};
 
 const TRAINING_SETUP = [
   { name: "Backbones", detail: "ImageNet-pretrained ResNet-18, ResNet-50, VGG16, InceptionV3" },

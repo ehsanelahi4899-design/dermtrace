@@ -10,9 +10,18 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "DermTrace — Skin Lesion Classifier | MSc Project Demo",
+  title: {
+    default: "DermTrace — Skin Lesion Classifier | MSc Project Demo",
+    template: "%s | DermTrace",
+  },
   description:
     "Skin lesion classification on the HAM10000 dataset with PyTorch CNNs and Grad-CAM explainability, by Ehsan Elahi (MSc Data Science, Ulster University London, Distinction). Research demo — not a medical diagnosis.",
+  openGraph: {
+    title: "DermTrace — Skin Lesion Classifier | MSc Project Demo",
+    description:
+      "Skin lesion classification on the HAM10000 dataset with PyTorch CNNs and Grad-CAM explainability. Research demo — not a medical diagnosis.",
+    type: "website",
+  },
 };
 
 const NAV = [
