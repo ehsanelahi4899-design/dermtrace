@@ -22,6 +22,7 @@ import {
   LESION_SITES,
   checkPatientInfo,
   liveProbabilities,
+  modelAgreement,
   predictLive,
   type LiveResult,
 } from "./live";
@@ -233,6 +234,56 @@ describe("live API helpers", () => {
     expect(out[0].probability).toBeCloseTo(0.974, 3);
     expect(out[0].code).toBe("nv");
     expect(out[1].probability).toBeCloseTo(0.026, 3);
+  });
+
+  it("summarises how many models agree with the main prediction", () => {
+    const fake: LiveResult = {
+      main: { model: "ResNet-50", label: "Melanocytic nevus", code: "nv", confidence: 80 },
+      probabilities: [],
+      comparison: [
+        { model: "ResNet-50", label: "Melanocytic nevus", code: "nv", confidence: 80, test_accuracy: 81 },
+        { model: "ResNet-18", label: "Melanocytic nevus", code: "nv", confidence: 70, test_accuracy: 78.3 },
+        { model: "VGG16", label: "Melanoma", code: "mel", confidence: 55, test_accuracy: 67 },
+        { model: "InceptionV3", label: "Melanocytic nevus", code: "nv", confidence: 65, test_accuracy: 72.6 },
+      ],
+      original_uri: "",
+      overlay_uri: "",
+      hybrid: {
+        model: "Hybrid",
+        label: "Melanoma",
+        code: "mel",
+        confidence: 60,
+        test_accuracy: null,
+        note: "",
+      },
+      hybrid_note: null,
+      disclaimer: "",
+    };
+    expect(modelAgreement(fake)).toEqual({
+      agreeing: 3,
+      total: 4,
+      dissenting: [{ model: "VGG16", label: "Melanoma" }],
+      hybridAgrees: false,
+    });
+  });
+
+  it("model agreement handles no comparison and no hybrid result", () => {
+    const fake: LiveResult = {
+      main: { model: "ResNet-50", label: "Melanoma", code: "mel", confidence: 60 },
+      probabilities: [],
+      comparison: [],
+      original_uri: "",
+      overlay_uri: "",
+      hybrid: null,
+      hybrid_note: null,
+      disclaimer: "",
+    };
+    expect(modelAgreement(fake)).toEqual({
+      agreeing: 0,
+      total: 0,
+      dissenting: [],
+      hybridAgrees: null,
+    });
   });
 
   it("predictLive reports the HTTP status when the backend returns HTML, not JSON", async () => {

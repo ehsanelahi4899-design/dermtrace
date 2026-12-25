@@ -221,6 +221,39 @@ export async function predictLive(
   return data;
 }
 
+export interface ModelAgreement {
+  /** Image-only models whose top prediction matches the main model. */
+  agreeing: number;
+  /** Image-only models compared (the main model included). */
+  total: number;
+  /** Models that predicted a different class, with what they chose. */
+  dissenting: { model: string; label: string }[];
+  /** Whether the hybrid model matches the main model, or null when
+   *  there is no hybrid result for this photo. */
+  hybridAgrees: boolean | null;
+}
+
+/**
+ * Summarise how consistently the models answered this photo: how many
+ * of the image-only models agree with the main (ResNet-50) prediction,
+ * which ones chose a different class, and whether the hybrid model
+ * agrees. Agreement shows consistency between models — it is not
+ * evidence that the shared answer is correct.
+ */
+export function modelAgreement(result: LiveResult): ModelAgreement {
+  const dissenting = result.comparison
+    .filter((c) => c.code !== result.main.code)
+    .map((c) => ({ model: c.model, label: c.label }));
+  return {
+    agreeing: result.comparison.length - dissenting.length,
+    total: result.comparison.length,
+    dissenting,
+    hybridAgrees: result.hybrid
+      ? result.hybrid.code === result.main.code
+      : null,
+  };
+}
+
 /** Convert the API's percent probabilities into the app's 0–1 format. */
 export function liveProbabilities(result: LiveResult): ClassProbability[] {
   const colorFor = (code: string) =>

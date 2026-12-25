@@ -11,6 +11,7 @@ import {
   LESION_SITES,
   checkPatientInfo,
   liveProbabilities,
+  modelAgreement,
   predictLive,
   type LiveResult,
 } from "@/lib/live";
@@ -76,6 +77,8 @@ export default function AnalysePage() {
   // Patient info is optional, but the hybrid model needs all three
   // fields — surface what is missing instead of dropping it silently.
   const patientCheck = checkPatientInfo(age, sex, site);
+  // How consistently the models answered this photo (live mode only).
+  const agreement = liveResult ? modelAgreement(liveResult) : null;
 
   const runAnalysis = useCallback(async (seedInput: string) => {
     const id = ++runId.current;
@@ -550,6 +553,32 @@ export default function AnalysePage() {
 
                   <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h2 className="mb-3 text-sm font-bold text-slate-900">Model comparison</h2>
+                    {agreement && agreement.total > 0 && (
+                      <p className="mb-3 rounded-lg bg-teal-50 px-3 py-2 text-sm leading-relaxed text-teal-900">
+                        <strong>
+                          {agreement.agreeing} of {agreement.total} image-only models agree
+                        </strong>{" "}
+                        on {liveResult.main.label}
+                        {agreement.dissenting.length > 0 && (
+                          <>
+                            {" "}—{" "}
+                            {agreement.dissenting
+                              .map((d) => `${d.model} predicted ${d.label} instead`)
+                              .join("; ")}
+                          </>
+                        )}
+                        {agreement.hybridAgrees !== null && (
+                          <>
+                            {". The hybrid model "}
+                            {agreement.hybridAgrees
+                              ? "agrees with the main model"
+                              : "chose a different class from the main model"}
+                          </>
+                        )}
+                        . Agreement shows the models are consistent with each other, not that
+                        the answer is correct.
+                      </p>
+                    )}
                     <div className="grid gap-3 sm:grid-cols-2">
                       {liveResult.comparison.map((c) => (
                         <div key={c.model} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
