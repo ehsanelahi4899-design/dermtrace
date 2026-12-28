@@ -16,11 +16,49 @@ export const metadata: Metadata = {
   },
   description:
     "Skin lesion classification on the HAM10000 dataset with PyTorch CNNs and Grad-CAM explainability, by Ehsan Elahi (MSc Data Science, Ulster University London, Distinction). Research demo — not a medical diagnosis.",
+  keywords: [
+    "skin lesion classification",
+    "HAM10000",
+    "deep learning",
+    "PyTorch",
+    "CNN",
+    "Grad-CAM",
+    "dermoscopy",
+    "MSc Data Science",
+  ],
+  authors: [{ name: "Ehsan Elahi" }],
+  creator: "Ehsan Elahi",
   openGraph: {
     title: "DermTrace — Skin Lesion Classifier | MSc Project Demo",
     description:
       "Skin lesion classification on the HAM10000 dataset with PyTorch CNNs and Grad-CAM explainability. Research demo — not a medical diagnosis.",
     type: "website",
+    siteName: "DermTrace",
+    locale: "en_GB",
+  },
+  twitter: {
+    card: "summary",
+    title: "DermTrace — Skin Lesion Classifier | MSc Project Demo",
+    description:
+      "Skin lesion classification on the HAM10000 dataset with PyTorch CNNs and Grad-CAM explainability. Research demo — not a medical diagnosis.",
+  },
+};
+
+// Structured data so search engines can identify what DermTrace is, who made
+// it and — importantly — that it is a research demo, not a medical device.
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "DermTrace",
+  description:
+    "Interactive MSc research demo: skin lesion classification on the HAM10000 dataset with PyTorch CNNs and Grad-CAM explainability. Research demo only — not a medical diagnosis.",
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Any",
+  inLanguage: "en-GB",
+  isAccessibleForFree: true,
+  author: {
+    "@type": "Person",
+    name: "Ehsan Elahi",
   },
 };
 
@@ -35,6 +73,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
             <Link href="/" className="flex items-center gap-2.5" aria-label="DermTrace home">
