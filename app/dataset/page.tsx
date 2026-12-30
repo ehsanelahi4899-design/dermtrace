@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
+import { ClassCards } from "@/components/ClassCards";
 import { Disclaimer } from "@/components/Disclaimer";
 import { DonutChart } from "@/components/charts";
 import { LESION_CLASSES, SPLIT, TOTAL_IMAGES, classShare } from "@/lib/classes";
-
-const CHARACTER_STYLE: Record<string, string> = {
-  Benign: "bg-emerald-100 text-emerald-800",
-  Malignant: "bg-red-100 text-red-800",
-  "Pre-malignant": "bg-amber-100 text-amber-800",
-};
 
 export const metadata: Metadata = {
   title: "The HAM10000 Dataset",
@@ -90,35 +85,7 @@ export default function DatasetPage() {
           Plain-English descriptions — what each lesion is, and why it matters. These descriptions
           are educational, not diagnostic guidance.
         </p>
-        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {LESION_CLASSES.map((c) => (
-            <article key={c.code} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-start justify-between gap-2">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl font-mono text-sm font-bold text-white" style={{ background: c.color }}>
-                  {c.code}
-                </span>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${CHARACTER_STYLE[c.character]}`}>
-                  {c.character}
-                </span>
-              </div>
-              <h3 className="mt-3 text-base font-bold text-slate-900">{c.name}</h3>
-              <p className="mt-1 flex-1 text-sm leading-relaxed text-slate-600">{c.description}</p>
-              <p className="mt-3 border-t border-slate-100 pt-3 text-sm">
-                <span className="font-mono font-bold text-slate-900 tabular-nums">{c.count.toLocaleString()}</span>
-                <span className="text-slate-500"> images · {classShare(c).toFixed(1)}% of the dataset</span>
-              </p>
-            </article>
-          ))}
-          <article className="flex flex-col justify-center rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50 p-5">
-            <h3 className="text-base font-bold text-teal-900">Why the imbalance matters</h3>
-            <p className="mt-2 text-sm leading-relaxed text-teal-800">
-              A model trained naively on this data can score 67% just by always answering
-              &ldquo;nevus&rdquo;. Training used class weighting and augmentation so rare but
-              dangerous classes — melanoma, with only 1,113 images — were not drowned out. That is
-              also why accuracy alone is a poor metric here: per-class recall matters more.
-            </p>
-          </article>
-        </div>
+        <ClassCards />
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

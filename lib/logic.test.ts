@@ -6,7 +6,14 @@ import {
   normalizeProbabilities,
   softmax,
 } from "./inference";
-import { LESION_CLASSES, TOTAL_IMAGES, SPLIT, classShare } from "./classes";
+import {
+  LESION_CLASSES,
+  TOTAL_IMAGES,
+  SPLIT,
+  classShare,
+  classesForCharacter,
+  summariseClasses,
+} from "./classes";
 import {
   BEST_MODEL,
   CONFUSION_COUNTS,
@@ -342,5 +349,36 @@ describe("live API helpers", () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+});
+
+describe("classesForCharacter", () => {
+  it("returns every class for All", () => {
+    expect(classesForCharacter("All")).toHaveLength(7);
+  });
+
+  it("filters by clinical character", () => {
+    expect(classesForCharacter("Benign").map((c) => c.code)).toEqual([
+      "nv",
+      "bkl",
+      "vasc",
+      "df",
+    ]);
+    expect(classesForCharacter("Malignant").map((c) => c.code)).toEqual([
+      "mel",
+      "bcc",
+    ]);
+    expect(classesForCharacter("Pre-malignant").map((c) => c.code)).toEqual([
+      "akiec",
+    ]);
+  });
+
+  it("summarises the filtered image total and share", () => {
+    const malignant = summariseClasses(classesForCharacter("Malignant"));
+    expect(malignant.images).toBe(1113 + 514);
+    expect(malignant.share).toBeCloseTo((1627 / TOTAL_IMAGES) * 100, 10);
+    expect(summariseClasses(classesForCharacter("All")).images).toBe(
+      TOTAL_IMAGES,
+    );
   });
 });

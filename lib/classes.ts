@@ -124,3 +124,27 @@ export const SPLIT = {
 export function classesBySize(): LesionClass[] {
   return [...LESION_CLASSES].sort((a, b) => b.count - a.count);
 }
+
+/** Filter choices for the class reference cards. */
+export type ClassCharacterFilter = "All" | LesionClass["character"];
+
+/**
+ * Classes matching a character filter ("All" returns every class).
+ * Lets the dataset explorer show just the benign, malignant or
+ * pre-malignant classes instead of all seven at once.
+ */
+export function classesForCharacter(
+  filter: ClassCharacterFilter,
+): LesionClass[] {
+  if (filter === "All") return [...LESION_CLASSES];
+  return LESION_CLASSES.filter((c) => c.character === filter);
+}
+
+/** Image total and dataset share for a set of classes. */
+export function summariseClasses(classes: LesionClass[]): {
+  images: number;
+  share: number;
+} {
+  const images = classes.reduce((sum, c) => sum + c.count, 0);
+  return { images, share: (images / TOTAL_IMAGES) * 100 };
+}
