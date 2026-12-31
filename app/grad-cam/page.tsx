@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Disclaimer } from "@/components/Disclaimer";
 
@@ -107,8 +108,18 @@ export default function GradCamPage() {
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {REAL_EXAMPLES.map((ex) => (
             <figure key={ex.src} className="overflow-hidden rounded-xl border border-slate-200">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ex.src} alt={`${ex.title} — real Grad-CAM: original photo, heatmap and overlay`} className="w-full" />
+              {/* next/image serves a resized, modern-format copy and lazy-loads
+                  below the fold; the raw PNGs are ~370 KB each (1200×400), so
+                  nine eager <img> tags cost ~3.3 MB before scrolling. The
+                  width/height also reserve the 3:1 box, avoiding layout shift. */}
+              <Image
+                src={ex.src}
+                alt={`${ex.title} — real Grad-CAM: original photo, heatmap and overlay`}
+                width={1200}
+                height={400}
+                sizes="(max-width: 768px) 100vw, 544px"
+                className="h-auto w-full"
+              />
               <figcaption className="border-t border-slate-200 bg-slate-50 px-4 py-3">
                 <p className="text-sm font-bold text-slate-900">{ex.title}</p>
                 <p className="mt-0.5 text-xs text-slate-500">{ex.note}</p>
