@@ -73,6 +73,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
+        {/* Keyboard and screen-reader users can jump straight to the page
+            content instead of tabbing through the header navigation on
+            every page; the link only appears when it receives focus. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-teal-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        >
+          Skip to main content
+        </a>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -107,7 +116,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </span>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">{children}</main>
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6">{children}</main>
         <footer className="border-t border-slate-200 bg-white">
           <div className="mx-auto w-full max-w-6xl space-y-3 px-4 py-6 sm:px-6">
             <Disclaimer compact />
