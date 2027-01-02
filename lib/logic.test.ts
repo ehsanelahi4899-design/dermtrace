@@ -5,6 +5,8 @@ import {
   mulberry32,
   normalizeProbabilities,
   softmax,
+  summariseProbabilities,
+  type ClassProbability,
 } from "./inference";
 import {
   LESION_CLASSES,
@@ -110,6 +112,38 @@ describe("demoInference", () => {
       expect(point.y).toBeGreaterThanOrEqual(0);
       expect(point.y).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("summariseProbabilities", () => {
+  const entry = (code: string, probability: number): ClassProbability => ({
+    code,
+    name: code,
+    probability,
+    color: "#000000",
+  });
+
+  it("flags a close call and totals the top three", () => {
+    const summary = summariseProbabilities([
+      entry("nv", 0.4),
+      entry("mel", 0.35),
+      entry("bkl", 0.15),
+      entry("bcc", 0.1),
+    ]);
+    expect(summary?.top.code).toBe("nv");
+    expect(summary?.runnerUp?.code).toBe("mel");
+    expect(summary?.marginPoints).toBeCloseTo(5, 10);
+    expect(summary?.topThreeShare).toBeCloseTo(90, 10);
+    expect(summary?.closeness).toBe("close");
+  });
+
+  it("sorts a copy, so unsorted input is left untouched", () => {
+    const input = [entry("mel", 0.1), entry("nv", 0.7), entry("bkl", 0.2)];
+    const summary = summariseProbabilities(input);
+    expect(summary?.top.code).toBe("nv");
+    expect(summary?.closeness).toBe("clear");
+    expect(input.map((p) => p.code)).toEqual(["mel", "nv", "bkl"]);
+    expect(summariseProbabilities([])).toBeNull();
   });
 });
 

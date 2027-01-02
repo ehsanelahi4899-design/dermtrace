@@ -1,6 +1,9 @@
 "use client";
 
-import type { ClassProbability } from "@/lib/inference";
+import {
+  summariseProbabilities,
+  type ClassProbability,
+} from "@/lib/inference";
 
 /** Horizontal probability distribution across the 7 classes. */
 export function ProbabilityBars({
@@ -11,7 +14,9 @@ export function ProbabilityBars({
   animate?: boolean;
 }) {
   const max = probabilities[0]?.probability ?? 1;
+  const summary = summariseProbabilities(probabilities);
   return (
+    <>
     <ol className="space-y-2.5" aria-label="Predicted probability for each lesion class">
       {probabilities.map((p, i) => (
         <li key={p.code} className="group">
@@ -49,5 +54,27 @@ export function ProbabilityBars({
         </li>
       ))}
     </ol>
+    {summary?.runnerUp && (
+      <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm leading-relaxed text-slate-700">
+        <strong className="text-slate-900">
+          {summary.closeness === "close"
+            ? "A close call: "
+            : summary.closeness === "clear"
+              ? "A clear lead: "
+              : "A moderate lead: "}
+        </strong>
+        {summary.top.name} leads the runner-up, {summary.runnerUp.name}, by{" "}
+        <span className="font-mono font-semibold tabular-nums">
+          {summary.marginPoints.toFixed(1)} points
+        </span>
+        , and the top three classes hold{" "}
+        <span className="font-mono font-semibold tabular-nums">
+          {summary.topThreeShare.toFixed(1)}%
+        </span>{" "}
+        between them. That describes these scores only — it is not proof the
+        top answer is correct.
+      </p>
+    )}
+    </>
   );
 }

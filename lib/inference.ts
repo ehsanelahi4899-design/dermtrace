@@ -26,6 +26,52 @@ export interface ClassProbability {
   color: string;
 }
 
+export interface ProbabilitySummary {
+  /** Highest-scoring class. */
+  top: ClassProbability;
+  /** Second-highest class, or null when there is only one entry. */
+  runnerUp: ClassProbability | null;
+  /** Lead of the top class over the runner-up, in percentage points. */
+  marginPoints: number;
+  /** Combined share of the three highest classes, in percent. */
+  topThreeShare: number;
+  /**
+   * How decisive the distribution looks from its own scores:
+   * "close" under a 10-point lead, "clear" from 25 points up.
+   * This describes the scores only — never whether they are right.
+   */
+  closeness: "close" | "moderate" | "clear";
+}
+
+/**
+ * Summarise a probability distribution beyond the headline number:
+ * how far the top class leads the runner-up, how much of the total
+ * the top three classes hold, and whether that lead is a close call
+ * or a clear one. Works for both live and demo results, since both
+ * use ClassProbability. Returns null for an empty distribution.
+ */
+export function summariseProbabilities(
+  probabilities: ClassProbability[],
+): ProbabilitySummary | null {
+  if (probabilities.length === 0) return null;
+  const sorted = [...probabilities].sort(
+    (a, b) => b.probability - a.probability,
+  );
+  const top = sorted[0];
+  const runnerUp = sorted[1] ?? null;
+  const marginPoints = (top.probability - (runnerUp?.probability ?? 0)) * 100;
+  const topThreeShare =
+    sorted.slice(0, 3).reduce((sum, p) => sum + p.probability, 0) * 100;
+  return {
+    top,
+    runnerUp,
+    marginPoints,
+    topThreeShare,
+    closeness:
+      marginPoints < 10 ? "close" : marginPoints >= 25 ? "clear" : "moderate",
+  };
+}
+
 export interface DemoResult {
   /** Probabilities sorted highest first. */
   probabilities: ClassProbability[];
